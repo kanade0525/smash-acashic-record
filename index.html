@@ -29,9 +29,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 <style>
 :root{
-  --tabs-h:60px;
+  --foot-h:62px;
   --bg:#f4f4f2; --surface:#fff; --surface2:#ececea; --ink:#1a1a1a; --muted:#5f5f5f; --line:#d8d8d3;
   --accent:#b91c1c; --win:#b91c1c; --win-bg:#fdecec; --lose:#1d4ed8; --lose-bg:#e8eefc;
   --down:#1d4ed8; --down-bg:#e8eefc; --out:#0f766e; --out-bg:#e0f2ef; --up:#c2410c; --up-bg:#fdeede;
@@ -48,17 +49,22 @@
 html{scroll-behavior:auto}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;font-size:15px}
 a{color:var(--accent);text-underline-offset:3px}
-.wrap{max-width:880px;margin:0 auto;padding:0 14px calc(112px + env(safe-area-inset-bottom))}
-header{padding:22px 0 16px}
-h1{font-size:26px;line-height:1.25;margin:0;font-weight:900;letter-spacing:0}
+.wrap{max-width:880px;margin:0 auto;padding:0 14px calc(196px + env(safe-area-inset-bottom))}
+header{padding:10px 0 2px}
+h1{font-size:13.5px;line-height:1.3;margin:0;font-weight:800;letter-spacing:.04em;color:var(--muted)}
+h1 .help-btn{width:22px;height:22px;font-size:11px;margin-left:6px;vertical-align:1px}
 .lede{margin:10px 0 0;color:var(--muted);font-size:14px}
 .lede strong{color:var(--ink)}
-/* Tabs */
-.tabs{position:sticky;top:0;z-index:40;display:flex;gap:0;height:var(--tabs-h);background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:0}
-.tab{flex:1;height:100%;min-height:0;border:0;border-right:1px solid var(--line);background:var(--surface);color:var(--muted);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.3}
-.tab:last-child{border-right:0}
-.tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
-.tab small{display:block;font-size:11px;font-weight:600;opacity:.75;line-height:1.3}
+/* Material Symbols */
+.ms-ico{font-family:"Material Symbols Rounded";font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;width:1em;height:1em;overflow:hidden;flex-shrink:0;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
+/* Bottom footer nav */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:65;display:flex;gap:0;height:calc(var(--foot-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
+.tab{flex:1;height:100%;min-height:0;border:0;background:transparent;color:var(--muted);font-family:inherit;cursor:pointer;padding:6px 4px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2;-webkit-tap-highlight-color:transparent}
+.tab .ms-ico{font-size:25px}
+.tab .tab-lbl{font-size:11.5px;font-weight:800;line-height:1.2}
+.tab[aria-selected="true"]{color:var(--accent)}
+.tab[aria-selected="true"] .ms-ico{font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24}
+.tab:active{opacity:.6}
 /* Guide info */
 .grid-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 @media(max-width:640px){.grid-info{grid-template-columns:1fr}}
@@ -68,7 +74,7 @@ h1{font-size:26px;line-height:1.25;margin:0;font-weight:900;letter-spacing:0}
 .info ul{margin:0;padding-left:17px}
 .info li+li{margin-top:3px}
 /* Controls */
-.controls{position:sticky;top:var(--tabs-h);z-index:30;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.controls{position:sticky;top:0;z-index:30;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
 .search{width:100%;min-height:48px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:0 12px;font-size:16px;font-family:inherit}
 .search:focus{outline:2px solid var(--accent);outline-offset:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -76,7 +82,7 @@ h1{font-size:26px;line-height:1.25;margin:0;font-weight:900;letter-spacing:0}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .count-line{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 /* Cards as dense list rows */
-section.group{margin-top:26px;scroll-margin-top:calc(var(--tabs-h) + 190px)}
+section.group{margin-top:26px;scroll-margin-top:170px}
 .group-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px;border-bottom:2px solid var(--ink);padding-bottom:6px}
 .group-head h2{font-size:18px;margin:0;font-weight:900}
 .group-head .gcount{font-size:12.5px;color:var(--muted);font-weight:700}
@@ -106,7 +112,7 @@ section.group{margin-top:26px;scroll-margin-top:calc(var(--tabs-h) + 190px)}
 .g-ledge-air .dir{background:var(--sky-bg);color:var(--sky)}
 .g-ledge-myth .dir{background:var(--immune-bg);color:var(--ink)}
 @media(prefers-color-scheme:dark){.g-down .dir,.g-out .dir,.g-up .dir,.g-other .dir,.g-special .dir,.g-ledge-ground .dir,.g-ledge-special .dir,.g-ledge-air .dir{color:#f0f0ee}}
-.part-head{margin-top:40px;border-top:2px solid var(--ink);padding-top:16px;scroll-margin-top:calc(var(--tabs-h) + 190px)}
+.part-head{margin-top:40px;border-top:2px solid var(--ink);padding-top:16px;scroll-margin-top:170px}
 .part-head h2{font-size:21px;margin:0;font-weight:900;line-height:1.3}
 .part-head .part-desc{color:var(--muted);font-size:13.5px;margin:8px 0 0}
 .part-head .part-desc strong{color:var(--ink)}
@@ -274,7 +280,7 @@ table.mu tr:last-child td{border-bottom:0}
 .opp-mu .mu-tag{margin-left:6px}
 .opp-mu .mu-tag:first-child{margin-left:0}
 .opp-mu .few{margin-left:6px}
-#histSec{scroll-margin-top:calc(var(--tabs-h) + 12px)}
+#histSec{scroll-margin-top:10px}
 .hist li.fresh{background:var(--win-bg)}
 .edit-box{background:var(--surface);border:2px solid var(--ink);border-radius:6px;padding:14px;margin-top:10px}
 .edit-box h3{margin:0 0 10px;font-size:15px}
@@ -406,7 +412,8 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .help-body strong{color:var(--ink)}
 
 /* ===== FAB + quick sheet (Nav plan B) ===== */
-.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;min-height:64px;padding:0 28px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;min-height:64px;padding:0 24px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;gap:5px}
+.fab .ms-ico{font-size:23px}
 .fab:active{filter:brightness(1.15)}
 .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;touch-action:none;overscroll-behavior:contain}
 .sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(880px,100%);max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);z-index:90;border-radius:14px 14px 0 0;padding:0}
@@ -437,7 +444,7 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .sheet .trk-sec{margin-top:6px}
 .gsp-input{scroll-margin:80px}
 .edit-box input{scroll-margin-top:120px;scroll-margin-bottom:120px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(92vw,560px);z-index:100;margin-top:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(158px + env(safe-area-inset-bottom));width:min(92vw,560px);z-index:100;margin-top:0}
 /* ===== Slot (character shuffle) ===== */
 .slot-count{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px}
 .slot-count button{min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:16px;font-weight:900;cursor:pointer}
@@ -576,9 +583,8 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 .pending-empty strong{display:block;font-size:15px;color:var(--ink);margin-bottom:3px}
 /* ===== Phone density: one notch tighter spacing so more fits per screen ===== */
 @media(max-width:640px){
-  .wrap{padding:0 10px calc(104px + env(safe-area-inset-bottom))}
-  header{padding:12px 0 8px}
-  h1{font-size:22px}
+  .wrap{padding:0 10px calc(188px + env(safe-area-inset-bottom))}
+  header{padding:8px 0 2px}
   .trk-sec{margin-top:14px}
   .trk-sec>h2{padding-bottom:4px}
   .trk-sec .sub{margin:4px 0 8px}
@@ -607,6 +613,31 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
   .share-row{margin-top:8px;padding-top:8px}
   footer{margin-top:24px}
 }
+/* ===== Summary (first view) ===== */
+.summary{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.sum-top{display:flex;align-items:center;gap:12px}
+.sum-face{flex-shrink:0;line-height:0}
+.sum-face .hist-face{width:88px;height:54px;border-radius:6px}
+.sum-face .hist-face .mii-badge{font-size:11px;padding:2px 0 3px}
+.sum-face .hist-name{font-size:17px;font-weight:900}
+.sum-main{flex:1;min-width:0}
+.sum-lbl{font-size:11.5px;font-weight:800;color:var(--muted)}
+.sum-gsp{font-size:29px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.sum-cell{background:var(--surface2);border-radius:6px;padding:7px 10px;min-width:0}
+.sum-cell .k{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.sum-cell .v{font-size:16.5px;font-weight:900;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ===== Collapsible sections (record view) ===== */
+.trk-sec>h2.sec-head{cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.trk-sec>h2.sec-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sec-chev{margin-left:auto;font-size:23px;color:var(--muted);transition:transform .18s ease;flex-shrink:0;pointer-events:none}
+.trk-sec.closed>h2 .sec-chev{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){.sec-chev{transition:none}}
+.sec-body[hidden]{display:none}
+/* Extra breathing room above the chart section so its heading never
+   rests in the fixed footer-nav strip on the first screen */
+#chartSec{margin-top:70px}
+@media(max-width:640px){#chartSec{margin-top:62px}}
 </style>
 </head>
 <body>
@@ -615,9 +646,9 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <h1>スマッシュアカシックレコード<button class="help-btn" type="button" data-help="about" aria-label="このページについて">?</button></h1>
 </header>
 <nav class="tabs" role="tablist" aria-label="表示切り替え">
-<button class="tab" role="tab" id="tab-record" aria-selected="true" data-view="record">戦績</button>
-<button class="tab" role="tab" id="tab-data" aria-selected="false" data-view="data">データ</button>
-<button class="tab" role="tab" id="tab-slot" aria-selected="false" data-view="slot">おまかせ</button>
+<button class="tab" role="tab" id="tab-record" aria-selected="true" data-view="record"><span class="ms-ico" aria-hidden="true">emoji_events</span><span class="tab-lbl">戦績</span></button>
+<button class="tab" role="tab" id="tab-data" aria-selected="false" data-view="data"><span class="ms-ico" aria-hidden="true">menu_book</span><span class="tab-lbl">データ</span></button>
+<button class="tab" role="tab" id="tab-slot" aria-selected="false" data-view="slot"><span class="ms-ico" aria-hidden="true">casino</span><span class="tab-lbl">おまかせ</span></button>
 </nav>
 
 
@@ -627,15 +658,29 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 
 <input type="file" id="ocrFile" accept="image/*" hidden>
 
+<section class="summary" aria-label="サマリー">
+<div class="sum-top">
+<span class="sum-face" id="sumFace"></span>
+<div class="sum-main">
+<div class="sum-lbl">最新戦闘力</div>
+<div class="sum-gsp" id="sumGsp">—</div>
+</div>
+</div>
+<div class="sum-grid">
+<div class="sum-cell"><div class="k">VIPまで</div><div class="v" id="sumDiff">—</div></div>
+<div class="sum-cell"><div class="k">VIPまで あと約</div><div class="v" id="sumWins">—</div></div>
+<div class="sum-cell"><div class="k">通算勝率</div><div class="v" id="sumRate">—</div></div>
+</div>
+</section>
+
 <section class="trk-sec" id="pendingSec" aria-label="対戦待ち">
 <h2>対戦待ち<button class="help-btn" type="button" data-help="pending" aria-label="対戦待ちの説明">?</button></h2>
-<p class="sub" style="margin:6px 0 0">対戦前：キャラだけ登録 ／ 対戦後：ここで勝ち・負けを押すだけ</p>
 <p class="sub" id="pendingOcrNote" hidden style="margin-top:8px"></p>
 <div id="pendingWrap"></div>
 <button class="btn dark" type="button" id="btnPreRegister" style="width:100%;min-height:52px;margin-top:10px">＋ 対戦前にキャラを登録</button>
 </section>
 
-<section class="trk-sec my-hero" aria-label="自分のキャラ別成績">
+<section class="trk-sec my-hero" id="mySec" aria-label="自分のキャラ別成績">
 <h2>自分のキャラ別</h2>
 <div id="myTableWrap" style="margin-top:10px"></div>
 </section>
@@ -660,7 +705,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </details>
 </section>
 
-<section class="trk-sec" aria-label="集計">
+<section class="trk-sec" id="statsSec" aria-label="集計">
 <h2>集計</h2>
 <div class="stat-grid" style="margin-top:10px">
 <div class="stat-box"><div class="k">通算</div><div class="v" id="stTotal">0<small> 戦</small></div></div>
@@ -726,12 +771,12 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </div>
 </section>
 
-<section class="trk-sec" aria-label="相手キャラ別成績">
+<section class="trk-sec" id="oppSec" aria-label="相手キャラ別成績">
 <h2>相手キャラ別<button class="help-btn" type="button" data-help="opp" aria-label="相手キャラ別の説明">?</button></h2>
 <div id="oppTableWrap"></div>
 </section>
 
-<section class="trk-sec" aria-label="データ管理">
+<section class="trk-sec" id="mgmtSec" aria-label="データ管理">
 <h2>データ管理<button class="help-btn" type="button" data-help="data" aria-label="データ管理の説明">?</button></h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
 <button class="btn" type="button" id="btnExport">JSONで書き出す</button>
@@ -1226,7 +1271,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </div>
 
 <!-- ===== Quick record sheet + FAB (Nav plan B) ===== -->
-<button class="fab" id="fabRecord" type="button" aria-haspopup="dialog">＋ 記録</button>
+<button class="fab" id="fabRecord" type="button" aria-haspopup="dialog"><span class="ms-ico" aria-hidden="true">add</span><span id="fabLabel">記録</span></button>
 <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
 <div class="sheet" id="quickSheet" role="dialog" aria-modal="true" aria-label="戦績のクイック入力" hidden>
 <div class="sheet-head"><span id="sheetTitle">戦績を記録</span><button class="btn" type="button" id="sheetClose">閉じる</button></div>
@@ -2126,6 +2171,7 @@ function record(res){
   setTimeout(function(){
     closeSheet();
     setTab('record');
+    if(secControllers.histSec) secControllers.histSec(false);
     var hs=document.getElementById('histSec');
     if(hs) hs.scrollIntoView({behavior:'instant',block:'start'});
     setTimeout(function(){
@@ -2150,10 +2196,10 @@ document.getElementById('toastUndo').addEventListener('click',function(){
 function renderPending(){
   var wrap=document.getElementById('pendingWrap'); if(!wrap) return;
   var pn=document.getElementById('pendingOcrNote'); if(pn) pn.hidden=true;
-  var fab=document.getElementById('fabRecord');
   var list=pendingList().slice().sort(function(a,b){ return a.ts-b.ts || a.id-b.id; }); /* oldest first: matches are played in registration order */
-  if(fab) fab.textContent=list.length?('＋ 記録（待ち'+list.length+'）'):'＋ 記録';
-  if(!list.length){ wrap.innerHTML='<div class="none-msg pending-empty"><strong>まだ登録がありません</strong>対戦前に下のボタンで自キャラと相手をセットしておくと、対戦後はここで戦闘力と勝ち／負けを入れるだけで記録できます。</div>'; return; }
+  var fabLabel=document.getElementById('fabLabel');
+  if(fabLabel) fabLabel.textContent=list.length?('記録（待ち'+list.length+'）'):'記録';
+  if(!list.length){ wrap.innerHTML='<div class="none-msg pending-empty"><strong>まだ登録がありません</strong></div>'; return; }
   wrap.innerHTML='';
   list.forEach(function(p){
     var card=document.createElement('div'); card.className='pending-card'; card.setAttribute('data-pid',String(p.id));
@@ -2208,6 +2254,7 @@ function completePending(id,res){
   renderAll();
   setTimeout(function(){
     setTab('record');
+    if(secControllers.histSec) secControllers.histSec(false);
     var hs=document.getElementById('histSec');
     if(hs) hs.scrollIntoView({behavior:'instant',block:'start'});
     setTimeout(function(){
@@ -2226,6 +2273,7 @@ document.getElementById('btnSavePending').addEventListener('click',function(){
     if(p){ p.my=store.myChar; p.opp=selOpp; save(); }
     pendingSheetId=null; pendingOcrId=null;
     closeSheet(); resetSheetMode(); renderAll();
+    if(secControllers.pendingSec) secControllers.pendingSec(false);
     var ps=document.getElementById('pendingSec'); if(ps) ps.scrollIntoView({behavior:'smooth',block:'start'});
     return;
   }
@@ -2233,6 +2281,7 @@ document.getElementById('btnSavePending').addEventListener('click',function(){
   gspInput.value='';
   closeSheet(); resetSheetMode(); renderAll();
   setTab('record');
+  if(secControllers.pendingSec) secControllers.pendingSec(false);
   var ps2=document.getElementById('pendingSec'); if(ps2) ps2.scrollIntoView({behavior:'instant',block:'start'});
 });
 document.getElementById('btnPreRegister').addEventListener('click',function(){
@@ -2406,6 +2455,36 @@ function renderVip(){
   var shareHint=document.getElementById('shareHint');
   if(shareBtn){ shareBtn.disabled=!latest; }
   if(shareHint){ shareHint.hidden=!!latest; }
+  renderSummary();
+}
+/* First-view summary: latest GSP of the selected character, the gap to
+   the VIP border, estimated wins to VIP, and the overall win rate.
+   Follows the same character selection as the VIP bar (vipCharSel). */
+function renderSummary(){
+  var faceEl=document.getElementById('sumFace'), gspEl=document.getElementById('sumGsp'),
+      diffEl=document.getElementById('sumDiff'), winsEl=document.getElementById('sumWins'),
+      rateEl=document.getElementById('sumRate');
+  if(!gspEl) return;
+  var ms=store.matches, w=ms.filter(function(m){return m.res==='W';}).length;
+  rateEl.textContent= ms.length? (Math.round(w/ms.length*1000)/10)+'%':'—';
+  var border=currentVipBorder();
+  var perChar=latestGspByChar();
+  var latest = vipCharSel ? perChar.filter(function(m){return m.my===vipCharSel;})[0] : latestGspMatch();
+  if(!latest){
+    faceEl.innerHTML=''; gspEl.textContent='—'; diffEl.textContent='—'; winsEl.textContent='—';
+    return;
+  }
+  faceEl.innerHTML=histCharHTML(latest.my);
+  gspEl.textContent=fmtGsp(latest.gsp);
+  var diff=border-Number(latest.gsp);
+  if(diff<=0){
+    diffEl.textContent='到達';
+    winsEl.textContent='—';
+  } else {
+    diffEl.textContent=fmtGsp(diff);
+    var est=estimateWinsToVip(Number(latest.gsp),border);
+    winsEl.textContent= est? ((est.lo===est.hi)? est.lo+'勝' : est.lo+'〜'+est.hi+'勝') : '—';
+  }
 }
 /* ---- Stats / chart / tables / history ---- */
 function maxStreaks(ms){
@@ -4256,6 +4335,38 @@ slotUseBtn.addEventListener('click',function(){
   setTab('record'); openSheet();
 });
 slotBuildReels();
+/* ===== Collapsible sections (record view) =====
+   Each .trk-sec with a direct h2 becomes foldable: the h2 is the toggle
+   (Material Symbols chevron at the right edge), everything else moves
+   into a .sec-body wrapper. Open/closed state persists in localStorage;
+   history and both per-character sections start closed. secControllers
+   lets record flows re-open a section before scrolling to it. */
+var secControllers={};
+(function(){
+  var SEC_LS_KEY='smashAkashicSecV1', secState={};
+  try{ secState=JSON.parse(localStorage.getItem(SEC_LS_KEY)||'{}')||{}; }catch(e){ secState={}; }
+  var DEFAULT_CLOSED={histSec:true,mySec:true,oppSec:true};
+  document.querySelectorAll('#view-record .trk-sec').forEach(function(sec){
+    var h2=sec.querySelector(':scope > h2'); if(!h2) return;
+    var key=sec.id; if(!key) return;
+    var body=document.createElement('div'); body.className='sec-body';
+    var nodes=[];
+    Array.prototype.slice.call(sec.childNodes).forEach(function(n){ if(n!==h2) nodes.push(n); });
+    nodes.forEach(function(n){ body.appendChild(n); });
+    sec.appendChild(body);
+    var chev=document.createElement('span');
+    chev.className='ms-ico sec-chev'; chev.setAttribute('aria-hidden','true'); chev.textContent='expand_more';
+    h2.appendChild(chev);
+    h2.classList.add('sec-head'); h2.setAttribute('role','button'); h2.setAttribute('tabindex','0');
+    var closed=(key in secState)? !!secState[key] : !!DEFAULT_CLOSED[key];
+    function apply(){ sec.classList.toggle('closed',closed); body.hidden=closed; h2.setAttribute('aria-expanded',closed?'false':'true'); }
+    function setClosed(c){ closed=!!c; secState[key]=closed; try{ localStorage.setItem(SEC_LS_KEY,JSON.stringify(secState)); }catch(e){} apply(); }
+    secControllers[key]=setClosed;
+    apply();
+    h2.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.help-btn'))return; setClosed(!closed); });
+    h2.addEventListener('keydown',function(e){ if(e.target!==h2)return; if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setClosed(!closed); } });
+  });
+})();
 renderAll();
 setInterval(function(){ renderVip(); renderChart(); },60000);
 applyGuide();
