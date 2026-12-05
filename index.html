@@ -197,6 +197,34 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .chart-char[aria-pressed="false"]:active{opacity:.3}
 .chart-char-name{font-size:15px;font-weight:900;margin:10px 0 0}
 .chart-char-name small{font-size:12px;color:var(--muted);font-weight:700;margin-left:6px}
+.viz-switch{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.viz-switch button{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:900;cursor:pointer;padding:6px 4px}
+.viz-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.viz-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.viz-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:640px){.viz-grid{grid-template-columns:1fr}}
+.viz-panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.viz-panel h3{font-size:13px;font-weight:900;margin:0 0 4px}
+.viz-panel h3 small{font-size:11px;color:var(--muted);font-weight:700;margin-left:6px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+.bar-row .bar-face{width:44px;height:27px;flex-shrink:0}
+.bar-row .bar-face .face-sm{width:44px;height:27px}
+.bar-row .bar-face .hist-face{width:44px;height:27px}
+.bar-track{flex:1;height:12px;background:var(--surface2);border-radius:6px;overflow:hidden;min-width:40px}
+.bar-fill{height:100%;border-radius:6px;min-width:4px}
+.bar-fill.hi{background:var(--win)}
+.bar-fill.mid{background:#b45309}
+.bar-fill.lo{background:var(--lose)}
+.bar-val{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:86px;text-align:right}
+.bar-val small{font-size:11px;color:var(--muted);font-weight:700}
+.time-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+.time-lbl{font-size:12.5px;font-weight:800;white-space:nowrap;min-width:74px;font-variant-numeric:tabular-nums}
+.streak-dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.streak-dots i{width:14px;height:14px;border-radius:50%;display:block}
+.streak-dots i.w{background:var(--win)}
+.streak-dots i.l{background:var(--lose);opacity:.85}
+.viz-big{font-size:28px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.viz-big small{font-size:12px;color:var(--muted);font-weight:700}
 table.mu{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);font-size:13.5px}
 table.mu th,table.mu td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
 table.mu th{font-size:11.5px;color:var(--muted);font-weight:800;background:var(--surface2)}
@@ -365,9 +393,27 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .sheet[hidden]{display:none!important}
 .sheet-head{flex-shrink:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 14px 8px;font-size:17px;font-weight:900;z-index:2}
 .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0 14px 12px}
-.sheet-foot{flex-shrink:0;background:var(--bg);border-top:2px solid var(--ink);padding:10px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 14px rgba(0,0,0,.08)}
+.sheet-foot{flex-shrink:0;background:var(--bg);border-top:2px solid var(--ink);padding:8px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 14px rgba(0,0,0,.08)}
 .sheet-foot .gsp-row{margin-top:0}
-.sheet-foot .wl-row{margin-top:10px}
+.sheet-foot .gsp-input{min-height:46px;font-size:16px}
+.sheet-foot .wl-row{margin-top:8px}
+.sheet-foot .wl-btn{min-height:56px;font-size:21px}
+.sheet-foot .wl-hint{margin:6px 0 0;font-size:12px}
+.sheet-foot .gsp-diff-line{margin-top:6px}
+/* Sheet save-pending button: compact secondary in normal mode, the one
+   primary action in pre-register mode */
+#btnSavePending{width:100%;min-height:44px;margin-top:8px;font-size:13.5px}
+#btnSavePending.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:58px;font-size:16.5px}
+/* Pending result mode: the matchup is fixed at the top of the sheet —
+   big faces with 自分／相手 labels, no pickers underneath */
+.fixed-match{display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 4px 6px}
+.fixed-side{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fixed-lbl{font-size:12px;font-weight:900;padding:2px 12px;border-radius:4px;background:var(--ink);color:var(--bg);line-height:1.5}
+.fixed-lbl.opp{background:var(--accent);color:#fff}
+.fixed-face .hist-face{width:112px;height:69px;border-radius:6px}
+.fixed-face .hist-face .mii-badge{font-size:12px;padding:2px 0 3px}
+.fixed-face .hist-name{font-size:17px}
+.fixed-vs{font-size:15px;font-weight:900;color:var(--muted)}
 .sheet .trk-sec{margin-top:6px}
 .gsp-input{scroll-margin:80px}
 .edit-box input{scroll-margin-top:120px;scroll-margin-bottom:120px}
@@ -599,15 +645,28 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="stat-grid" style="margin-top:10px">
 <div class="stat-box"><div class="k">通算</div><div class="v" id="stTotal">0<small> 戦</small></div></div>
 <div class="stat-box"><div class="k">勝率</div><div class="v" id="stRate">—</div></div>
-<div class="stat-box"><div class="k">現在の連勝／連敗</div><div class="v" id="stStreak">—</div></div>
+<div class="stat-box"><div class="k">現在</div><div class="v" id="stStreak">—</div></div>
+<div class="stat-box"><div class="k">最大連勝</div><div class="v" id="stMaxW">—</div></div>
+<div class="stat-box"><div class="k">最大連敗</div><div class="v" id="stMaxL">—</div></div>
+<div class="stat-box"><div class="k">自己ベスト</div><div class="v" id="stBest">—</div></div>
+<div class="stat-box"><div class="k">直近10戦</div><div class="v" id="stLast10">—</div></div>
+<div class="stat-box"><div class="k">直近20戦 勝率</div><div class="v" id="stLast20Rate">—</div></div>
+<div class="stat-box"><div class="k">今日</div><div class="v" id="stToday">—</div></div>
 </div>
 </section>
 
-<section class="trk-sec" aria-label="戦闘力の推移" id="chartSec">
-<h2>戦闘力の推移<button class="help-btn" type="button" data-help="chart" aria-label="グラフの説明">?</button></h2>
+<section class="trk-sec" aria-label="グラフ" id="chartSec">
+<h2>グラフ<button class="help-btn" type="button" data-help="chart" aria-label="グラフの説明">?</button></h2>
+<div class="viz-switch" id="vizSwitch" role="group" aria-label="グラフ切り替え">
+<button type="button" data-viz="gsp" aria-pressed="true">戦闘力</button>
+<button type="button" data-viz="winrate" aria-pressed="false">勝率推移</button>
+<button type="button" data-viz="best" aria-pressed="false">ベスト更新</button>
+</div>
+<div class="viz-kpis" id="vizKpis"></div>
 <div class="chart-chars" id="chartChars" role="group" aria-label="グラフの凡例（タップでそのキャラの線を表示・非表示）"></div>
 <p class="chart-char-name" id="chartCharName" hidden></p>
-<div class="chart-box" style="margin-top:10px" id="chartBox"></div>
+<div class="chart-box" style="margin-top:8px" id="chartBox"></div>
+<div id="vizPanels"></div>
 </section>
 
 <section class="trk-sec" aria-label="対戦歴" id="histSec">
@@ -1144,8 +1203,14 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="sheet-body" id="sheetBody">
 <button class="btn dark" type="button" id="openOcrSheet" style="width:100%;min-height:56px;font-size:16px;margin-top:6px">画像から登録</button>
 <p class="sub" id="sheetOcrNote" hidden style="margin-top:8px"></p>
-<div class="import-confirm" id="sheetPendingBanner" hidden><span id="sheetPendingBannerText"></span></div>
-<section class="trk-sec" aria-label="試合を記録">
+<div id="sheetFixedMatchup" hidden>
+<div class="fixed-match">
+<div class="fixed-side"><span class="fixed-lbl">自分</span><span class="fixed-face" id="fixedMy"></span></div>
+<span class="fixed-vs">vs</span>
+<div class="fixed-side"><span class="fixed-lbl opp">相手</span><span class="fixed-face" id="fixedOpp"></span></div>
+</div>
+</div>
+<section class="trk-sec" id="sheetPickers" aria-label="試合を記録">
 <div class="pick-head mine"><span>自分のキャラ</span><span class="pick-state" id="myPickState">未選択</span></div>
 <div class="mychar-row">
 <img class="face-sm" id="myCharFace" alt="" hidden>
@@ -1168,6 +1233,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </section>
 </div>
 <div class="sheet-foot" id="sheetFoot">
+<div id="sheetResultArea">
 <div class="gsp-row">
 <label for="gspInput">戦闘力（任意）</label>
 <input class="gsp-input" id="gspInput" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="例：15,032,803">
@@ -1178,8 +1244,8 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <button class="wl-btn lose" id="btnLose" type="button" disabled>負け</button>
 </div>
 <p class="wl-hint" id="wlHint">相手を選ぶと登録できます</p>
-<button class="btn" type="button" id="btnSavePending" style="width:100%;min-height:52px;margin-top:10px" disabled>キャラだけ先に登録（結果はあとで）</button>
-<p class="sub" id="pendingSheetNote" hidden style="margin-top:8px">キャラを2つ選んで「キャラだけ先に登録」を押すと対戦待ちに入ります。対戦後は「対戦待ち」から勝ち／負けを押すだけです。</p>
+</div>
+<button class="btn" type="button" id="btnSavePending" disabled>キャラだけ先に登録（結果はあとで）</button>
 </div>
 </div>
 <div class="help-backdrop" id="shareBackdrop" hidden></div>
@@ -1279,15 +1345,43 @@ if(window.visualViewport){
 }
 function openSheet(){ quickSheet.hidden=false; sheetBackdrop.hidden=false; lockScroll(); adjustSheetForKeyboard(); updateGspDiff(); }
 function closeSheet(){ if(quickSheet.hidden)return; quickSheet.hidden=true; sheetBackdrop.hidden=true; quickSheet.style.bottom=''; var bw=document.getElementById('btnWin'),bl=document.getElementById('btnLose'); if(bw)bw.classList.remove('suggest'); if(bl)bl.classList.remove('suggest'); var sn=document.getElementById('sheetOcrNote'); if(sn)sn.hidden=true; unlockScroll(); }
-/* Sheet mode for pending matchups: pendingSheetId (declared in the tracker
-   section) is set while the sheet is completing/editing one pending entry.
-   resetSheetMode() returns the sheet to the plain one-shot record mode. */
+/* Sheet modes — the layout itself says what the sheet is for, no
+   explanatory text:
+   - 'normal' : record on the spot. Pickers + GSP + 勝ち／負け, plus the
+     compact "キャラだけ先に登録" secondary button.
+   - 'pre'    : register (or edit) characters before the match. Pickers
+     and the one primary register button only — no GSP, no 勝ち／負け.
+   - 'result' : enter the result of a pending matchup. The two fighters
+     are fixed at the top of the sheet; only GSP + 勝ち／負け show.
+   pendingSheetId (declared in the tracker section) is set while the
+   sheet is completing/editing one pending entry. resetSheetMode()
+   returns the sheet to 'normal'. */
+var sheetMode='normal';
+function renderFixedMatchup(){
+  var fm=document.getElementById('fixedMy'); if(fm) fm.innerHTML=histCharHTML(store.myChar||'');
+  var fo=document.getElementById('fixedOpp'); if(fo) fo.innerHTML=histCharHTML(selOpp||'');
+}
+function setSheetMode(mode){
+  sheetMode=mode;
+  quickSheet.setAttribute('data-mode',mode);
+  var ocr=document.getElementById('openOcrSheet');
+  var pick=document.getElementById('sheetPickers');
+  var fixed=document.getElementById('sheetFixedMatchup');
+  var res=document.getElementById('sheetResultArea');
+  var sb=document.getElementById('btnSavePending');
+  if(ocr) ocr.hidden=(mode!=='normal');
+  var on=document.getElementById('sheetOcrNote'); if(on&&mode!=='normal') on.hidden=true;
+  if(pick) pick.hidden=(mode==='result');
+  if(fixed) fixed.hidden=(mode!=='result');
+  if(res) res.hidden=(mode==='pre');
+  if(sb){ sb.hidden=(mode==='result'); sb.classList.toggle('primary',mode==='pre'); }
+  if(mode==='result') renderFixedMatchup();
+}
 function resetSheetMode(){
   pendingSheetId=null; pendingOcrId=null;
   var t=document.getElementById('sheetTitle'); if(t) t.textContent='戦績を記録';
-  var b=document.getElementById('sheetPendingBanner'); if(b) b.hidden=true;
-  var n=document.getElementById('pendingSheetNote'); if(n) n.hidden=true;
   var sb=document.getElementById('btnSavePending'); if(sb) sb.textContent='キャラだけ先に登録（結果はあとで）';
+  setSheetMode('normal');
 }
 function openSheetForPending(id){
   var p=findPending(id); if(!p) return;
@@ -1296,10 +1390,18 @@ function openSheetForPending(id){
   selOpp=p.opp;
   renderPickers();
   var t=document.getElementById('sheetTitle'); if(t) t.textContent='結果を入れる';
-  var b=document.getElementById('sheetPendingBanner'); var bt=document.getElementById('sheetPendingBannerText');
-  if(b&&bt){ bt.textContent='対戦待ちの結果入力中：'+p.my+' vs '+p.opp+'（勝ち／負けで完了。キャラを変えたら下のボタンで待ちに戻せます）'; b.hidden=false; }
-  var sb=document.getElementById('btnSavePending'); if(sb) sb.textContent='キャラ変更を保存して待ちに戻す';
-  var n=document.getElementById('pendingSheetNote'); if(n) n.hidden=true;
+  setSheetMode('result');
+  openSheet();
+}
+function openSheetForPendingEdit(id){
+  var p=findPending(id); if(!p) return;
+  pendingSheetId=id; pendingOcrId=id;
+  if(store.myChar!==p.my){ store.myChar=p.my; save(); }
+  selOpp=p.opp;
+  renderPickers();
+  var t=document.getElementById('sheetTitle'); if(t) t.textContent='キャラを変更';
+  var sb=document.getElementById('btnSavePending'); if(sb) sb.textContent='変更を保存して待ちに戻す';
+  setSheetMode('pre');
   openSheet();
 }
 document.getElementById('fabRecord').addEventListener('click',function(){ resetSheetMode(); renderPickers(); openSheet(); });
@@ -1828,6 +1930,7 @@ function renderPickers(){
   wlHint.textContent = !store.myChar ? '先に自分のキャラを選んでください'
     : (!selOpp ? '相手を選ぶと登録できます'
     : '相手：'+selOpp+(muT!==null?'（'+muLabel(muT)+'対面）':'（相性：五分・未収録）'));
+  if(sheetMode==='result') renderFixedMatchup();
   updateGspDiff();
 }
 function pickOpp(name){ selOpp=name; renderPickers(); }
@@ -1859,10 +1962,7 @@ function record(res){
   if(pendingSheetId!==null){
     var doneP=findPending(pendingSheetId);
     if(doneP){ lastPendingRestore=doneP; store.pending=pendingList().filter(function(p){return p.id!==pendingSheetId;}); }
-    pendingSheetId=null; pendingOcrId=null;
-    var tt=document.getElementById('sheetTitle'); if(tt) tt.textContent='戦績を記録';
-    var bb=document.getElementById('sheetPendingBanner'); if(bb) bb.hidden=true;
-    var sbp=document.getElementById('btnSavePending'); if(sbp) sbp.textContent='キャラだけ先に登録（結果はあとで）';
+    resetSheetMode();
   }
   store.matches.push(m); save();
   lastAddedId=m.id;
@@ -1929,7 +2029,7 @@ function renderPending(){
       if(pendingOcrId===p.id) pendingOcrId=null;
       renderAll();
     });
-    card.querySelector('.pending-edit').addEventListener('click',function(){ openSheetForPending(p.id); });
+    card.querySelector('.pending-edit').addEventListener('click',function(){ openSheetForPendingEdit(p.id); });
     card.querySelector('.pending-ocr').addEventListener('click',function(){
       pendingOcrId=p.id;
       document.getElementById('ocrFile').click();
@@ -1984,14 +2084,16 @@ document.getElementById('btnSavePending').addEventListener('click',function(){
   }
   addPending(store.myChar,selOpp);
   gspInput.value='';
-  closeSheet(); renderAll();
+  closeSheet(); resetSheetMode(); renderAll();
   setTab('record');
   var ps2=document.getElementById('pendingSec'); if(ps2) ps2.scrollIntoView({behavior:'instant',block:'start'});
 });
 document.getElementById('btnPreRegister').addEventListener('click',function(){
-  resetSheetMode(); renderPickers(); openSheet();
+  resetSheetMode(); renderPickers();
   var t=document.getElementById('sheetTitle'); if(t) t.textContent='対戦前にキャラを登録';
-  var n=document.getElementById('pendingSheetNote'); if(n) n.hidden=false;
+  var sb=document.getElementById('btnSavePending'); if(sb) sb.textContent='この2キャラで登録';
+  setSheetMode('pre');
+  openSheet();
 });
 
 /* ---- VIP border (Kumamate estimate) ---- */
@@ -2159,9 +2261,15 @@ function renderVip(){
   if(shareHint){ shareHint.hidden=!!latest; }
 }
 /* ---- Stats / chart / tables / history ---- */
+function maxStreaks(ms){
+  var sorted=ms.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  var mw=0,ml=0,cw=0,cl=0;
+  sorted.forEach(function(m){ if(m.res==='W'){cw++;cl=0;}else{cl++;cw=0;} if(cw>mw)mw=cw; if(cl>ml)ml=cl; });
+  return {mw:mw,ml:ml};
+}
 function renderStats(){
-  var ms=store.matches, w=ms.filter(function(m){return m.res==='W';}).length;
-  document.getElementById('stTotal').innerHTML=ms.length+'<small> 戦（'+w+'勝'+(ms.length-w)+'敗）</small>';
+  var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;}), w=ms.filter(function(m){return m.res==='W';}).length;
+  document.getElementById('stTotal').innerHTML=ms.length+'<small> 戦</small>';
   document.getElementById('stRate').textContent= ms.length? (Math.round(w/ms.length*1000)/10)+'%':'—';
   var streak='—';
   if(ms.length){
@@ -2170,6 +2278,20 @@ function renderStats(){
     streak=c+(r==='W'?'連勝':'連敗');
   }
   document.getElementById('stStreak').textContent=streak;
+  var mx=maxStreaks(ms);
+  var elW=document.getElementById('stMaxW'), elL=document.getElementById('stMaxL'), elB=document.getElementById('stBest'), el10=document.getElementById('stLast10'), el20=document.getElementById('stLast20Rate'), elT=document.getElementById('stToday');
+  if(elW) elW.textContent= ms.length? mx.mw+'連勝':'—';
+  if(elL) elL.textContent= ms.length? mx.ml+'連敗':'—';
+  var best=null,bestChar='';
+  ms.forEach(function(m){ if(m.gsp!==null&&m.gsp!==undefined&&m.gsp!==''){ var v=Number(m.gsp); if(best===null||v>best){best=v;bestChar=m.my||'';} } });
+  if(elB) elB.innerHTML= best!==null? '<span style="font-size:15px">'+fmtGsp(best)+'</span>':'—';
+  var last10=ms.slice(-10), w10=last10.filter(function(m){return m.res==='W';}).length;
+  if(el10) el10.textContent= last10.length? w10+'勝'+(last10.length-w10)+'敗':'—';
+  var last20=ms.slice(-20), w20=last20.filter(function(m){return m.res==='W';}).length;
+  if(el20) el20.textContent= last20.length>=5? Math.round(w20/last20.length*100)+'%':'—';
+  var today=new Date(); var tw=0,tl=0;
+  ms.forEach(function(m){ var d=new Date(m.ts); if(d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()&&d.getDate()===today.getDate()){ if(m.res==='W')tw++; else tl++; } });
+  if(elT) elT.textContent= (tw+tl)? tw+'勝'+tl+'敗':'0戦';
 }
 /* 使用キャラ内の強さ順位（最新戦闘力が高い順に1〜3位）。戦闘力のないキャラは対象外 */
 function strongestRankMap(){
@@ -2201,25 +2323,132 @@ function chartColorAt(i){
   return 'hsl('+hue+',72%,44%)';
 }
 var chartHidden={};
+var vizMode='gsp';
+function fmtPct(v){ return Math.round(v*100)+'%'; }
+function barCls(rate){ return rate>=0.55?'hi':rate>=0.45?'mid':'lo'; }
+function renderVizPanels(){
+  var wrap=document.getElementById('vizPanels'); if(!wrap) return;
+  var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  if(!ms.length){ wrap.innerHTML=''; return; }
+  function aggBy(key){
+    var a={};
+    ms.forEach(function(m){ var k=m[key]; if(!k) return; if(!a[k])a[k]={w:0,l:0,n:0}; a[k].n++; if(m.res==='W')a[k].w++; else a[k].l++; });
+    return Object.keys(a).map(function(k){ var v=a[k]; return {k:k,w:v.w,l:v.l,n:v.n,rate:v.n?v.w/v.n:0}; });
+  }
+  var myRows=aggBy('my').filter(function(r){return r.n>=3;}).sort(function(a,b){return b.n-a.n||b.rate-a.rate;}).slice(0,8);
+  var oppRows=aggBy('opp').filter(function(r){return r.n>=3;}).sort(function(a,b){return b.n-a.n||a.rate-b.rate;}).slice(0,8);
+  function barHTML(r){
+    return '<div class="bar-row"><span class="bar-face">'+histCharHTML(r.k)+'</span><span class="bar-track"><span class="bar-fill '+barCls(r.rate)+'" style="display:block;width:'+Math.round(r.rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(r.rate)+' <small>'+r.w+'-'+r.l+' ('+r.n+')</small></span></div>';
+  }
+  var html='<div class="viz-grid">';
+  if(myRows.length>=2){
+    html+='<div class="viz-panel"><h3>自キャラ別 勝率<small>3戦以上</small></h3>'+myRows.map(barHTML).join('')+'</div>';
+  }
+  if(oppRows.length>=2){
+    html+='<div class="viz-panel"><h3>相手キャラ別 勝率<small>対戦数順・3戦以上</small></h3>'+oppRows.map(barHTML).join('')+'</div>';
+  }
+  // 時間帯別
+  var buckets=[{label:'0–5時',h:[0,6],w:0,l:0},{label:'6–11時',h:[6,12],w:0,l:0},{label:'12–17時',h:[12,18],w:0,l:0},{label:'18–23時',h:[18,24],w:0,l:0}];
+  ms.forEach(function(m){ var hr=new Date(m.ts).getHours(); buckets.forEach(function(b){ if(hr>=b.h[0]&&hr<b.h[1]){ if(m.res==='W')b.w++; else b.l++; } }); });
+  var timeRows=buckets.filter(function(b){return (b.w+b.l)>=3;});
+  if(timeRows.length>=2){
+    html+='<div class="viz-panel"><h3>時間帯別 勝率</h3>'+timeRows.map(function(b){ var n=b.w+b.l, rate=n?b.w/n:0; return '<div class="time-row"><span class="time-lbl">'+b.label+'</span><span class="bar-track"><span class="bar-fill '+barCls(rate)+'" style="display:block;width:'+Math.round(rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(rate)+' <small>'+b.w+'-'+b.l+' ('+n+')</small></span></div>'; }).join('')+'</div>';
+  }
+  // 直近フォーム + 日別
+  var last30=ms.slice(-30);
+  if(last30.length>=5){
+    var dots=last30.map(function(m){ return '<i class="'+(m.res==='W'?'w':'l')+'" title="'+(m.res==='W'?'勝ち':'負け')+'"></i>'; }).join('');
+    var w30=last30.filter(function(m){return m.res==='W';}).length;
+    html+='<div class="viz-panel"><h3>直近'+last30.length+'戦<small>'+w30+'勝'+(last30.length-w30)+'敗 ・ '+fmtPct(w30/last30.length)+'</small></h3><div class="streak-dots">'+dots+'</div></div>';
+  }
+  // 日別勝率（直近7日分、試合のある日だけ）
+  var byDay={};
+  ms.forEach(function(m){ var d=new Date(m.ts); var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); var lbl=(d.getMonth()+1)+'/'+d.getDate(); if(!byDay[k])byDay[k]={lbl:lbl,w:0,l:0,ts:m.ts}; if(m.res==='W')byDay[k].w++; else byDay[k].l++; });
+  var days=Object.keys(byDay).map(function(k){return byDay[k];}).sort(function(a,b){return b.ts-a.ts;}).slice(0,7).reverse();
+  if(days.length>=3){
+    html+='<div class="viz-panel"><h3>日別</h3>'+days.map(function(d){ var n=d.w+d.l, rate=d.w/n; return '<div class="time-row"><span class="time-lbl">'+d.lbl+'</span><span class="bar-track"><span class="bar-fill '+barCls(rate)+'" style="display:block;width:'+Math.round(rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(rate)+' <small>'+d.w+'-'+d.l+' ('+n+')</small></span></div>'; }).join('')+'</div>';
+  }
+  html+='</div>';
+  if(html==='<div class="viz-grid"></div>'){ wrap.innerHTML=''; return; }
+  wrap.innerHTML=html;
+}
 function renderChart(){
   var box=document.getElementById('chartBox');
   var selWrap=document.getElementById('chartChars');
   var nameEl=document.getElementById('chartCharName');
-  var all=store.matches.filter(function(m){return m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';}).slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  var kpis=document.getElementById('vizKpis');
+  // switch UI
+  document.querySelectorAll('#vizSwitch button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-viz')===vizMode?'true':'false'); });
+  renderVizPanels();
+  var sortedAll=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  if(vizMode==='winrate'){ renderWinRateChart(box,selWrap,nameEl,kpis,sortedAll); return; }
+  if(vizMode==='best'){ renderBestChart(box,selWrap,nameEl,kpis,sortedAll); return; }
+  renderGspChart(box,selWrap,nameEl,kpis,sortedAll);
+}
+function renderWinRateChart(box,selWrap,nameEl,kpis,ms){
+  selWrap.innerHTML=''; nameEl.hidden=true;
+  if(ms.length<5){ if(kpis)kpis.innerHTML=''; box.innerHTML='<p class="none-msg" style="border:0;padding:6px">5戦以上で表示されます。</p>'; return; }
+  var WIN=10;
+  var pts=[];
+  ms.forEach(function(m,i){
+    var s=Math.max(0,i-WIN+1); var slice=ms.slice(s,i+1); var w=slice.filter(function(x){return x.res==='W';}).length;
+    pts.push({ts:m.ts,rate:w/slice.length,n:slice.length,i:i});
+  });
+  var latest=pts[pts.length-1];
+  var last20=ms.slice(-20), w20=last20.filter(function(m){return m.res==='W';}).length;
+  var last10=ms.slice(-10), w10=last10.filter(function(m){return m.res==='W';}).length;
+  if(kpis) kpis.innerHTML='<div class="stat-box"><div class="k">直近10戦 勝率</div><div class="v">'+fmtPct(latest.rate)+'</div></div><div class="stat-box"><div class="k">直近20戦</div><div class="v">'+(last20.length?fmtPct(w20/last20.length):'—')+'</div></div><div class="stat-box"><div class="k">通算</div><div class="v">'+fmtPct(ms.filter(function(m){return m.res==='W';}).length/ms.length)+'</div></div>';
+  var W=680,H=300,padL=44,padR=16,padT=16,padB=26;
+  var tMin=pts[0].ts,tMax=pts[pts.length-1].ts;
+  function X(ts){ return padL+(W-padL-padR)*(tMin===tMax?0.5:(ts-tMin)/(tMax-tMin)); }
+  function Y(v){ return padT+(H-padT-padB)*(1-v); }
+  var grid='';
+  [0,0.25,0.5,0.75,1].forEach(function(v){ var y=Y(v); grid+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="'+(v===0.5?1.2:0.7)+'" '+(v===0.5?'stroke-dasharray="6 4"':'opacity="0.7"')+'/><text x="'+(padL-6)+'" y="'+(y+4).toFixed(1)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+Math.round(v*100)+'%</text>'; });
+  var d=pts.map(function(p,i){return (i?'L':'M')+X(p.ts).toFixed(1)+' '+Y(p.rate).toFixed(1);}).join(' ');
+  var area=d+' L'+X(tMax).toFixed(1)+' '+Y(0).toFixed(1)+' L'+X(tMin).toFixed(1)+' '+Y(0).toFixed(1)+' Z';
+  var dots=pts.map(function(p,i){ var last=i===pts.length-1; return '<circle cx="'+X(p.ts).toFixed(1)+'" cy="'+Y(p.rate).toFixed(1)+'" r="'+(last?4.5:2.4)+'" fill="var(--win)"><title>'+new Date(p.ts).toLocaleDateString('ja-JP')+' 直近'+p.n+'戦 '+fmtPct(p.rate)+'</title></circle>'; }).join('');
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="直近10戦の勝率推移グラフ">'+grid+'<path d="'+area+'" fill="var(--win)" opacity="0.12"/><path d="'+d+'" fill="none" stroke="var(--win)" stroke-width="2.5"/>'+dots+'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+new Date(tMin).toLocaleDateString('ja-JP')+'</text><text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+new Date(tMax).toLocaleDateString('ja-JP')+' ・ 直近10戦</text></svg>';
+}
+function renderBestChart(box,selWrap,nameEl,kpis,ms){
+  selWrap.innerHTML='';
+  var withGsp=ms.filter(function(m){return m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';});
+  if(withGsp.length<2){ nameEl.hidden=true; if(kpis)kpis.innerHTML=''; box.innerHTML='<p class="none-msg" style="border:0;padding:6px">戦闘力つきの記録が2件以上で表示されます。</p>'; return; }
+  var best=-Infinity, pts=[], updates=[];
+  withGsp.forEach(function(m){ var v=Number(m.gsp); if(v>best){ best=v; updates.push({ts:m.ts,gsp:v,my:m.my}); } pts.push({ts:m.ts,gsp:best,my:m.my}); });
+  var curBest=pts[pts.length-1].gsp;
+  var first=withGsp[0];
+  if(kpis) kpis.innerHTML='<div class="stat-box"><div class="k">自己ベスト</div><div class="v" style="font-size:16px">'+fmtGsp(curBest)+'</div></div><div class="stat-box"><div class="k">更新回数</div><div class="v">'+updates.length+'<small> 回</small></div></div><div class="stat-box"><div class="k">初回記録</div><div class="v" style="font-size:16px">'+fmtGsp(first.gsp)+'</div></div>';
+  nameEl.hidden=false; nameEl.innerHTML=esc(updates[updates.length-1].my||'')+'<small>ベスト更新 '+updates.length+'回</small>';
+  var W=680,H=300,padL=64,padR=16,padT=18,padB=26;
+  var vals=pts.map(function(p){return p.gsp;}); var min=Math.min.apply(null,vals), max=Math.max.apply(null,vals); if(min===max){min-=100000;max+=100000;} var pad=(max-min)*0.12; min-=pad; max+=pad;
+  var tMin=pts[0].ts,tMax=pts[pts.length-1].ts;
+  function X(ts){ return padL+(W-padL-padR)*(tMin===tMax?0.5:(ts-tMin)/(tMax-tMin)); }
+  function Y(v){ return padT+(H-padT-padB)*(1-(v-min)/(max-min)); }
+  var grid='';
+  for(var gi=0;gi<=4;gi++){ var gv=min+(max-min)*gi/4; var y=Y(gv); grid+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="0.7" opacity="0.7"/><text x="'+(padL-6)+'" y="'+(y+4).toFixed(1)+'" font-size="10.5" fill="var(--muted)" text-anchor="end">'+fmtGsp(Math.round(gv))+'</text>'; }
+  var d=pts.map(function(p,i){return (i?'L':'M')+X(p.ts).toFixed(1)+' '+Y(p.gsp).toFixed(1);}).join(' ');
+  var upDots=updates.map(function(u){ return '<circle cx="'+X(u.ts).toFixed(1)+'" cy="'+Y(u.gsp).toFixed(1)+'" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"><title>'+esc(u.my||'')+' '+new Date(u.ts).toLocaleDateString('ja-JP')+' '+fmtGsp(u.gsp)+'</title></circle><text x="'+X(u.ts).toFixed(1)+'" y="'+(Y(u.gsp)-10).toFixed(1)+'" font-size="11" font-weight="800" fill="var(--accent)" text-anchor="middle">'+fmtGsp(u.gsp)+'</text>'; }).join('');
+  var border=currentVipBorder(); var yVip=Y(border);
+  var vipLine=''; if(border>min&&border<max){ vipLine='<line x1="'+padL+'" y1="'+yVip.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yVip.toFixed(1)+'" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="7 4" opacity="0.7"/><text x="'+(W-padR)+'" y="'+(yVip-4).toFixed(1)+'" font-size="11" fill="var(--accent)" text-anchor="end">VIP '+fmtGsp(border)+'</text>'; }
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="自己ベスト戦闘力の更新推移グラフ">'+grid+vipLine+'<path d="'+d+'" fill="none" stroke="var(--ink)" stroke-width="2.5"/>'+upDots+'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+new Date(tMin).toLocaleDateString('ja-JP')+'</text><text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+new Date(tMax).toLocaleDateString('ja-JP')+'</text></svg>';
+}
+function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
+  var all=sortedAll.filter(function(m){return m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';});
   var border=currentVipBorder();
   var makyo1=rankThreshold(border,1.081);
-  if(all.length<1){ selWrap.innerHTML=''; nameEl.hidden=true; box.innerHTML='<p class="none-msg" style="border:0;padding:6px">戦闘力つきの記録がまだありません。</p>'; return; }
-  /* キャラごとに分ける（戦闘力はキャラ別。線は分けたまま1枚に重ねる） */
+  if(all.length<1){ selWrap.innerHTML=''; nameEl.hidden=true; if(kpis)kpis.innerHTML=''; box.innerHTML='<p class="none-msg" style="border:0;padding:6px">戦闘力つきの記録がまだありません。</p>'; return; }
+  var latestByChar=latestGspByChar();
+  var bestAll=null; all.forEach(function(m){ if(bestAll===null||Number(m.gsp)>Number(bestAll.gsp)) bestAll=m; });
+  var latestAll=all[all.length-1];
+  if(kpis) kpis.innerHTML='<div class="stat-box"><div class="k">最新</div><div class="v" style="font-size:16px">'+fmtGsp(latestAll.gsp)+'</div></div><div class="stat-box"><div class="k">自己ベスト</div><div class="v" style="font-size:16px">'+fmtGsp(bestAll.gsp)+'</div></div><div class="stat-box"><div class="k">VIPまで</div><div class="v" style="font-size:16px">'+(Number(latestAll.gsp)>=border?'到達':fmtGsp(border-Number(latestAll.gsp)))+'</div></div>';
   var byChar={};
   all.forEach(function(m){ var k=m.my||''; if(!byChar[k])byChar[k]=[]; byChar[k].push(m); });
   var chars=Object.keys(byChar).sort(function(a,b){
     var la=byChar[a][byChar[a].length-1], lb=byChar[b][byChar[b].length-1];
     return (lb.ts-la.ts)||(lb.id-la.id);
   });
-  /* 色割り当て：キャラ名ソート順に固定（凡例の並び順に依存させない） */
   var colorOf={};
   chars.slice().sort().forEach(function(c,i){ colorOf[c]=chartColorAt(i); });
-  /* 凡例チップ：タップでそのキャラの線を表示／非表示 */
   var rankMap=strongestRankMap();
   selWrap.innerHTML='';
   if(chars.length>1){
@@ -2237,21 +2466,20 @@ function renderChart(){
   var visChars=chars.filter(function(c){return !chartHidden[c];});
   nameEl.hidden=false;
   if(chars.length===1){
-    nameEl.innerHTML=medalHTML(rankMap[chars[0]])+esc(chars[0])+'<small>'+all.length+'件の戦闘力記録</small>';
+    nameEl.innerHTML=medalHTML(rankMap[chars[0]])+esc(chars[0])+'<small>'+all.length+'件</small>';
   } else if(visChars.length===chars.length){
-    nameEl.innerHTML='全'+chars.length+'キャラを重ねて表示<small>'+all.length+'件の戦闘力記録</small>';
+    nameEl.innerHTML='全'+chars.length+'キャラ<small>'+all.length+'件</small>';
   } else {
-    nameEl.innerHTML=visChars.length+'／'+chars.length+'キャラを表示中<small>凡例タップで表示・非表示</small>';
+    nameEl.innerHTML=visChars.length+'／'+chars.length+'キャラ<small>凡例タップで切替</small>';
   }
   if(!visChars.length){
-    box.innerHTML='<p class="none-msg" style="border:0;padding:6px">表示中のキャラがありません。上の凡例をタップすると線が出ます。</p>';
+    box.innerHTML='<p class="none-msg" style="border:0;padding:6px">表示中のキャラがありません。</p>';
     return;
   }
-  /* 表示中キャラの全点を集める（横軸は全キャラ共通の日時） */
   var visPts=[];
   visChars.forEach(function(c){ byChar[c].forEach(function(m){ visPts.push(m); }); });
   visPts.sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
-  var W=680,H=360,padL=8,padR=112,padT=18,padB=22;
+  var W=680,H=360,padL=64,padR=112,padT=18,padB=26;
   var vals=visPts.map(function(m){return Number(m.gsp);});
   var allVals=vals.concat([border,makyo1]);
   var min=Math.min.apply(null,allVals), max=Math.max.apply(null,allVals);
@@ -2260,6 +2488,8 @@ function renderChart(){
   var tMin=visPts[0].ts, tMax=visPts[visPts.length-1].ts;
   function X(ts){ return padL+(W-padL-padR)*(tMin===tMax?0.5:(ts-tMin)/(tMax-tMin)); }
   function Y(v){ return padT+(H-padT-padB)*(1-(v-min)/(max-min)); }
+  var grid='';
+  for(var gi=0;gi<=4;gi++){ var gv=min+(max-min)*gi/4; var y=Y(gv); grid+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="0.7" opacity="0.65"/><text x="'+(padL-6)+'" y="'+(y+4).toFixed(1)+'" font-size="10.5" fill="var(--muted)" text-anchor="end">'+fmtGsp(Math.round(gv))+'</text>'; }
   var yVip=Y(border), yMakyo=Y(makyo1);
   var series='', labels=[];
   visChars.forEach(function(c){
@@ -2273,7 +2503,6 @@ function renderChart(){
     var lm=pts[pts.length-1];
     labels.push({c:c,col:col,y:Y(Number(lm.gsp)),gsp:Number(lm.gsp)});
   });
-  /* 右端のキャラ名ラベル：重なりを避けて最低17px間隔にずらす */
   labels.sort(function(a,b){return a.y-b.y;});
   for(var li=1;li<labels.length;li++){ if(labels[li].y<labels[li-1].y+17) labels[li].y=labels[li-1].y+17; }
   for(var lj=labels.length-1;lj>=0;lj--){
@@ -2285,12 +2514,13 @@ function renderChart(){
   }).join('');
   var maxIdx=0; vals.forEach(function(v,i){ if(v===Math.max.apply(null,vals)) maxIdx=i; });
   var ariaChars=visChars.join('・');
-  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(ariaChars)+'の戦闘力の推移を重ねたグラフ（VIPボーダーの線付き）">'
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(ariaChars)+'の戦闘力の推移グラフ">'
+    +grid
     +'<line x1="'+padL+'" y1="'+(H-padB)+'" x2="'+(W-padR)+'" y2="'+(H-padB)+'" stroke="var(--line)"/>'
     +'<line x1="'+padL+'" y1="'+yMakyo.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yMakyo.toFixed(1)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 4" opacity="0.75"/>'
     +'<text x="'+(W-padR)+'" y="'+(yMakyo-4).toFixed(1)+'" font-size="11" fill="var(--muted)" text-anchor="end">魔境Lv.1 '+fmtGsp(makyo1)+'</text>'
     +'<line x1="'+padL+'" y1="'+yVip.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yVip.toFixed(1)+'" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="7 4"/>'
-    +'<text x="'+(W-padR)+'" y="'+(yVip-4).toFixed(1)+'" font-size="11" font-weight="700" fill="var(--accent)" text-anchor="end">VIPボーダー '+fmtGsp(border)+'</text>'
+    +'<text x="'+(W-padR)+'" y="'+(yVip-4).toFixed(1)+'" font-size="11" font-weight="700" fill="var(--accent)" text-anchor="end">VIP '+fmtGsp(border)+'</text>'
     +series+labelSvg
     +'<text x="'+padL+'" y="11" font-size="11" fill="var(--muted)">最高 '+fmtGsp(Math.max.apply(null,vals))+'（'+esc(visPts[maxIdx].my||'')+'）</text>'
     +'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+new Date(tMin).toLocaleDateString('ja-JP')+'</text>'
@@ -2633,7 +2863,7 @@ document.getElementById('ocrClose').addEventListener('click',closeOcrModal);
 document.getElementById('ocrCancel').addEventListener('click',closeOcrModal);
 ocrBackdrop.addEventListener('click',closeOcrModal);
 document.getElementById('ocrRetry').addEventListener('click',function(){ ocrFile.click(); });
-ocrToFormBtn.addEventListener('click',function(){ closeOcrModal(); if(pendingOcrId!==null&&findPending(pendingOcrId)){ openSheetForPending(pendingOcrId); } else { openSheet(); } });
+ocrToFormBtn.addEventListener('click',function(){ closeOcrModal(); if(pendingOcrId!==null&&findPending(pendingOcrId)){ openSheetForPending(pendingOcrId); } else { resetSheetMode(); renderPickers(); openSheet(); } });
 /* --- OCR GSP sanity check ---
    GSP for the same fighter barely moves in one match (roughly
    100k–250k per win/loss depending on the band; see estimateWinsToVip).
@@ -2745,6 +2975,7 @@ function applyOcrToSheet(myName,oppName,res,g,extraCands){
   btnWin.classList.toggle('suggest',res==='W');
   btnLose.classList.toggle('suggest',res==='L');
   closeOcrModal();
+  resetSheetMode();
   openSheet();
   var note=document.getElementById('sheetOcrNote');
   var parts=[];
@@ -3194,6 +3425,7 @@ ocrFile.addEventListener('change',function(){
   img.src=url;
 });
 function renderAll(){ renderPickers(); renderPending(); renderVip(); renderStats(); renderChart(); renderOppTable(); renderMyTable(); renderHistory(); renderMuSection(); }
+document.querySelectorAll('#vizSwitch button').forEach(function(b){ b.addEventListener('click',function(){ vizMode=b.getAttribute('data-viz'); renderChart(); }); });
 /* ================= Help (?) ================= */
 var HELP_CONTENT={
  about:{t:'このページについて',h:'<p>戦績の記録とVIPボーダー（推定）、対戦中に引くための参照データ（ずらし・崖つかまり・回避フレーム・掴みフレーム・相性）を1ページにまとめたものです。参照データは「データ」タブの中で切り替えます。</p><p>戦績はこの端末のブラウザ内にだけ保存されます。VIPボーダーは「戦績」タブで確認できます。</p>'},
@@ -3216,7 +3448,7 @@ var HELP_CONTENT={
  'g-ledge-myth':{t:'誤解・注意点',h:'<p>崖まわりでよくある思い込みの訂正です。</p>'},
  'g-ledge-unconfirmed':{t:'未確認',h:'<p>「ぶら下がりへの直撃」の裏が取れなかったもの。推測で断定はしていません。</p>'},
  vip:{t:'VIPボーダー（推定）について',h:'<p>クマメイトツールの管理人が入力した基準値をもとにした推定値 15,037,188（2026年12月4日 07:59 JST時点）に、経過分数×1を加えて算出した推定値です。あくまで推定値であり、管理人の基準値更新で変わります。段位もクマメイト独自定義で、任天堂の公式見解ではありません。最新の値は <a href="https://kumamate.net/vip/" target="_blank" rel="noopener">クマメイトツール</a> で確認してください。</p><p>各段位の必要戦闘力は、現在のVIPボーダー推定値にクマメイトの指数を掛けて算出しています。</p><p><strong>目安の勝ち数について</strong>：帯域別の1勝あたり上昇幅（〜1,000万：約25万／1,000万〜1,350万：約20万／1,350万〜1,470万：約15万／1,470万〜ボーダー：約10万〜16万）から逆算したもので、正確な値ではありません。相手の戦闘力で大きく変わり、負けると戦闘力が下がってVIPは遠のきます。</p>'},
- chart:{t:'戦闘力の推移について',h:'<p>戦闘力つきの記録がある全キャラの推移を、色分けして1つのグラフに重ねて表示します。横軸は全キャラ共通の日時で、右端のキャラ名が各線の最新の位置です。</p><p>上の凡例をタップすると、そのキャラの線だけを表示／非表示にできます（戦闘力つきの記録があるキャラだけが出ます）。</p><p>赤い破線が現在のVIPボーダー推定値、細い破線が魔境Lv.1の目安です（いずれもクマメイトの指数で算出）。</p>'},
+ chart:{t:'グラフについて',h:'<p><strong>戦闘力</strong>：全キャラを重ねて表示。凡例タップで表示／非表示。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：直近10戦の勝率の動き。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、日別、直近フォーム。戦数が少ないものは表示しません。</p>'},
  opp:{t:'相手キャラ別について',h:'<p>勝率の低い順（＝苦手な順）に並んでいます。対戦数が少ない相手は「参考」と表示します。</p><p>「相性」は自分のキャラ×相手キャラの一般論です。相性データ未収録のキャラで対戦した場合は「五分・未収録」と表示します。詳しくはデータタブの「相性」を参照。</p>'},
  pending:{t:'対戦待ちについて',h:'<p>対戦前に自分のキャラと相手のキャラだけを登録しておくリストです。記録シートでキャラを2つ選んで「キャラだけ先に登録（結果はあとで）」を押すと入ります。</p><ul><li>結果はあとから、各カードの戦闘力（任意）と「勝ち／負け」を1タップで登録できます。「画像で結果」からスクショ読み取りで勝敗と戦闘力を入れることもできます（読み取ったキャラで上書きはしません）</li><li>結果を入れるまでは対戦待ちは戦績・勝率・グラフ・VIP計算に含まれません</li><li>キャラ変更は「キャラ変更」から、やめる場合は「削除」からできます。複数登録でき、古い順に並びます</li><li>対戦待ちも記録と同じ端末のブラウザ内に保存されます</li></ul>'},
  hist:{t:'対戦歴について',h:'<p>行をタップすると編集・削除できます。新しい順に表示しています。</p>'},
