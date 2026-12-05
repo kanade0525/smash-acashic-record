@@ -49,7 +49,7 @@
 html{scroll-behavior:auto}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;font-size:15px}
 a{color:var(--accent);text-underline-offset:3px}
-.wrap{max-width:880px;margin:0 auto;padding:0 14px calc(196px + env(safe-area-inset-bottom))}
+.wrap{max-width:880px;margin:0 auto;padding:0 14px calc(248px + env(safe-area-inset-bottom))}
 header{padding:10px 0 2px}
 h1{font-size:13.5px;line-height:1.3;margin:0;font-weight:800;letter-spacing:.04em;color:var(--muted)}
 h1 .help-btn{width:22px;height:22px;font-size:11px;margin-left:6px;vertical-align:1px}
@@ -182,12 +182,11 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .toast{background:var(--ink);color:var(--bg);border-radius:6px;padding:10px 14px;font-size:14px;font-weight:800;margin-top:10px;display:none;align-items:center;justify-content:space-between;gap:10px}
 .toast.show{display:flex}
 .toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:4px;min-height:36px;padding:4px 12px;font-family:inherit;font-weight:800;cursor:pointer}
-.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-@media(max-width:640px){.stat-grid{grid-template-columns:repeat(3,1fr)}.stat-box{padding:8px}.stat-box .v{font-size:17px}}
-.stat-box{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
-.stat-box .k{font-size:11.5px;font-weight:800;color:var(--muted)}
-.stat-box .v{font-size:21px;font-weight:900;line-height:1.3}
-.stat-box .v small{font-size:12px;color:var(--muted);font-weight:700}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.stat-box{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 8px;min-width:0;overflow:hidden}
+.stat-box .k{font-size:11px;font-weight:800;color:var(--muted);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-box .v{font-size:clamp(14px,4.4vw,20px);font-weight:900;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat-box .v small{font-size:.62em;color:var(--muted);font-weight:700;letter-spacing:0}
 .chart-box{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px}
 .chart-box svg{width:100%;height:auto;display:block}
 .chart-chars{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -203,14 +202,20 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .chart-char[aria-pressed="false"]:active{opacity:.3}
 .chart-char-name{font-size:15px;font-weight:900;margin:10px 0 0}
 .chart-char-name small{font-size:12px;color:var(--muted);font-weight:700;margin-left:6px}
-.viz-switch{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
-.viz-switch button{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:900;cursor:pointer;padding:6px 4px}
-.viz-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.viz-controls{margin-top:6px}
+.viz-row{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center}
+.viz-row+.viz-row{margin-top:5px}
+.viz-row:empty{display:none}
+.viz-switch{display:inline-flex;flex-wrap:nowrap;gap:2px;margin:0;padding:2px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;max-width:100%}
+.viz-switch button{flex:0 1 auto;min-height:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:0 9px;white-space:nowrap;line-height:1;-webkit-tap-highlight-color:transparent}
+.viz-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.viz-switch button:active{opacity:.65}
 .viz-switch[hidden]{display:none}
-.viz-switch.cols2{grid-template-columns:1fr 1fr}
-.viz-switch.cols4{grid-template-columns:repeat(4,1fr)}
-.viz-switch.cols4 button{font-size:12.5px;padding:6px 2px}
-.viz-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.viz-switch.cols4 button{font-size:11.5px;padding:0 7px}
+.viz-switch.cols2 button{font-size:11.5px;padding:0 8px}
+.viz-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.viz-kpis .stat-box{padding:6px 8px}
+.viz-kpis .stat-box .v{font-size:clamp(13px,4vw,16px)!important}
 .mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .mini-panel{border:1px solid var(--line);border-radius:6px;padding:8px}
 .mini-panel svg{width:100%;height:auto;display:block}
@@ -414,8 +419,8 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .help-body strong{color:var(--ink)}
 
 /* ===== FAB + quick sheet (Nav plan B) ===== */
-.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;min-height:64px;padding:0 24px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;gap:5px}
-.fab .ms-ico{font-size:23px}
+.fab{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:60;min-height:56px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;gap:5px}
+.fab .ms-ico{font-size:21px}
 .fab:active{filter:brightness(1.15)}
 .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;touch-action:none;overscroll-behavior:contain}
 .sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(880px,100%);max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);z-index:90;border-radius:14px 14px 0 0;padding:0}
@@ -585,16 +590,20 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 .pending-empty strong{display:block;font-size:15px;color:var(--ink);margin-bottom:3px}
 /* ===== Phone density: one notch tighter spacing so more fits per screen ===== */
 @media(max-width:640px){
-  .wrap{padding:0 10px calc(188px + env(safe-area-inset-bottom))}
+  .wrap{padding:0 10px calc(240px + env(safe-area-inset-bottom))}
   header{padding:8px 0 2px}
   .trk-sec{margin-top:14px}
   .trk-sec>h2{padding-bottom:4px}
   .trk-sec .sub{margin:4px 0 8px}
   .mychar-row{padding:8px 10px}
-  .stat-box{padding:8px 10px}
-  .chart-box{padding:8px}
-  .chart-chars{margin-top:8px}
-  .chart-char{min-height:40px}
+  .stat-box{padding:6px 7px}
+  .stat-box .v{font-size:clamp(13px,4.1vw,17px)}
+  .viz-kpis .stat-box .v{font-size:clamp(12px,3.8vw,15px)!important}
+  .viz-switch button{min-height:30px;height:30px;padding:0 8px;font-size:11.5px}
+  .viz-switch.cols4 button,.viz-switch.cols2 button{padding:0 6px;font-size:11px}
+  .chart-box{padding:8px;margin-top:6px!important}
+  .chart-chars{margin-top:6px;gap:5px}
+  .chart-char{min-height:34px;padding:4px 9px 4px 5px;font-size:12.5px}
   .vip-bar{padding:8px 10px;margin-top:8px}
   .vip-chars{margin-top:8px}
   .pending-card{padding:10px;margin-top:6px}
@@ -724,6 +733,8 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 
 <section class="trk-sec" aria-label="グラフ" id="chartSec">
 <h2>グラフ<button class="help-btn" type="button" data-help="chart" aria-label="グラフの説明">?</button></h2>
+<div class="viz-controls">
+<div class="viz-row">
 <div class="viz-switch" id="vizSwitch" role="group" aria-label="グラフ切り替え">
 <button type="button" data-viz="gsp" aria-pressed="true">戦闘力</button>
 <button type="button" data-viz="winrate" aria-pressed="false">勝率推移</button>
@@ -735,6 +746,8 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <button type="button" data-gran="week" aria-pressed="false">週別</button>
 <button type="button" data-gran="month" aria-pressed="false">月別</button>
 </div>
+</div>
+<div class="viz-row">
 <div class="viz-switch" id="gspViewSwitch" role="group" aria-label="戦闘力グラフの見せ方" hidden>
 <button type="button" data-gview="overlay" aria-pressed="true">重ね線</button>
 <button type="button" data-gview="mini" aria-pressed="false">キャラ別</button>
@@ -743,6 +756,8 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="viz-switch cols2" id="gspScaleSwitch" role="group" aria-label="戦闘力グラフの軸" hidden>
 <button type="button" data-gscale="full" aria-pressed="true">全体（VIP含む）</button>
 <button type="button" data-gscale="fit" aria-pressed="false">データに寄せる</button>
+</div>
+</div>
 </div>
 <div class="viz-kpis" id="vizKpis"></div>
 <div class="chart-chars" id="chartChars" role="group" aria-label="グラフの凡例（タップでそのキャラの線を表示・非表示）"></div>
