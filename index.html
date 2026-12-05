@@ -208,6 +208,8 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .viz-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .viz-switch[hidden]{display:none}
 .viz-switch.cols2{grid-template-columns:1fr 1fr}
+.viz-switch.cols4{grid-template-columns:repeat(4,1fr)}
+.viz-switch.cols4 button{font-size:12.5px;padding:6px 2px}
 .viz-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .mini-panel{border:1px solid var(--line);border-radius:6px;padding:8px}
@@ -726,6 +728,12 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <button type="button" data-viz="gsp" aria-pressed="true">戦闘力</button>
 <button type="button" data-viz="winrate" aria-pressed="false">勝率推移</button>
 <button type="button" data-viz="best" aria-pressed="false">ベスト更新</button>
+</div>
+<div class="viz-switch cols4" id="granSwitch" role="group" aria-label="グラフの粒度">
+<button type="button" data-gran="match" aria-pressed="true">試合ごと</button>
+<button type="button" data-gran="day" aria-pressed="false">日別</button>
+<button type="button" data-gran="week" aria-pressed="false">週別</button>
+<button type="button" data-gran="month" aria-pressed="false">月別</button>
 </div>
 <div class="viz-switch" id="gspViewSwitch" role="group" aria-label="戦闘力グラフの見せ方" hidden>
 <button type="button" data-gview="overlay" aria-pressed="true">重ね線</button>
@@ -2552,7 +2560,49 @@ var chartHidden={};
 var vizMode='gsp';
 var gspView='overlay';
 var gspScale='full';
+var chartGran='match';
 var periodMode='day';
+/* ---- Chart granularity (試合ごと / 日別 / 週別・月曜始まり / 月別) ---- */
+function periodInfoFor(ts,gran){
+  var d=new Date(ts);
+  if(gran==='day'){
+    var s=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+    return {key:'d'+s.getTime(),label:(d.getMonth()+1)+'/'+d.getDate(),start:s.getTime()};
+  }
+  if(gran==='week'){
+    var mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));
+    return {key:'w'+mon.getTime(),label:(mon.getMonth()+1)+'/'+mon.getDate()+'〜',start:mon.getTime()};
+  }
+  if(gran==='month'){
+    var s3=new Date(d.getFullYear(),d.getMonth(),1);
+    return {key:'m'+d.getFullYear()+'-'+(d.getMonth()+1),label:d.getFullYear()+'/'+(d.getMonth()+1),start:s3.getTime()};
+  }
+  return null;
+}
+function axisLabel(ts,label){
+  if(chartGran==='match') return new Date(ts).toLocaleDateString('ja-JP');
+  if(label) return label;
+  var pi=periodInfoFor(ts,chartGran);
+  return pi?pi.label:new Date(ts).toLocaleDateString('ja-JP');
+}
+function pointTitle(label,ts){
+  if(chartGran==='match') return new Date(ts).toLocaleDateString('ja-JP');
+  return label||axisLabel(ts,null);
+}
+/* Aggregate GSP points (already sorted asc) to period-end values.
+   Returns points shaped {ts:start,label,gsp,my,id,origTs}. */
+function aggGspPoints(pts){
+  if(chartGran==='match') return pts;
+  var map={},order=[];
+  pts.forEach(function(m){
+    var pi=periodInfoFor(m.ts,chartGran);
+    if(!map[pi.key]){ map[pi.key]={ts:pi.start,label:pi.label,gsp:Number(m.gsp),my:m.my,id:m.id,origTs:m.ts}; order.push(map[pi.key]); }
+    var e=map[pi.key];
+    e.gsp=Number(m.gsp); e.origTs=m.ts; e.id=m.id; e.my=m.my;
+  });
+  order.sort(function(a,b){return a.ts-b.ts;});
+  return order;
+}
 function fmtPct(v){ return Math.round(v*100)+'%'; }
 function barCls(rate){ return rate>=0.55?'hi':rate>=0.45?'mid':'lo'; }
 function renderVizPanels(){
@@ -2625,6 +2675,7 @@ function renderChart(){
   var kpis=document.getElementById('vizKpis');
   // switch UI
   document.querySelectorAll('#vizSwitch button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-viz')===vizMode?'true':'false'); });
+  document.querySelectorAll('#granSwitch button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-gran')===chartGran?'true':'false'); });
   var gvs=document.getElementById('gspViewSwitch');
   if(gvs){ gvs.hidden=vizMode!=='gsp'; gvs.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-gview')===gspView?'true':'false'); }); }
   var gss=document.getElementById('gspScaleSwitch');
@@ -2638,16 +2689,33 @@ function renderChart(){
 function renderWinRateChart(box,selWrap,nameEl,kpis,ms){
   selWrap.innerHTML=''; nameEl.hidden=true;
   if(ms.length<5){ if(kpis)kpis.innerHTML=''; box.innerHTML='<p class="none-msg" style="border:0;padding:6px">5戦以上で表示されます。</p>'; return; }
-  var WIN=10;
   var pts=[];
-  ms.forEach(function(m,i){
-    var s=Math.max(0,i-WIN+1); var slice=ms.slice(s,i+1); var w=slice.filter(function(x){return x.res==='W';}).length;
-    pts.push({ts:m.ts,rate:w/slice.length,n:slice.length,i:i});
-  });
+  if(chartGran==='match'){
+    var WIN=10;
+    ms.forEach(function(m,i){
+      var s=Math.max(0,i-WIN+1); var slice=ms.slice(s,i+1); var w=slice.filter(function(x){return x.res==='W';}).length;
+      pts.push({ts:m.ts,rate:w/slice.length,n:slice.length,i:i,label:null,w:w,l:slice.length-w});
+    });
+  } else {
+    var pmap={},porder=[];
+    ms.forEach(function(m){
+      var pi=periodInfoFor(m.ts,chartGran);
+      if(!pmap[pi.key]){ pmap[pi.key]={ts:pi.start,label:pi.label,w:0,l:0,n:0}; porder.push(pmap[pi.key]); }
+      var pe=pmap[pi.key]; pe.n++; if(m.res==='W')pe.w++; else pe.l++;
+    });
+    porder.sort(function(a,b){return a.ts-b.ts;});
+    pts=porder.map(function(pe){ return {ts:pe.ts,label:pe.label,rate:pe.n?pe.w/pe.n:0,n:pe.n,w:pe.w,l:pe.l}; });
+  }
+  if(!pts.length){ if(kpis)kpis.innerHTML=''; box.innerHTML='<p class="none-msg" style="border:0;padding:6px">5戦以上で表示されます。</p>'; return; }
   var latest=pts[pts.length-1];
   var last20=ms.slice(-20), w20=last20.filter(function(m){return m.res==='W';}).length;
-  var last10=ms.slice(-10), w10=last10.filter(function(m){return m.res==='W';}).length;
-  if(kpis) kpis.innerHTML='<div class="stat-box"><div class="k">直近10戦 勝率</div><div class="v">'+fmtPct(latest.rate)+'</div></div><div class="stat-box"><div class="k">直近20戦</div><div class="v">'+(last20.length?fmtPct(w20/last20.length):'—')+'</div></div><div class="stat-box"><div class="k">通算</div><div class="v">'+fmtPct(ms.filter(function(m){return m.res==='W';}).length/ms.length)+'</div></div>';
+  if(kpis){
+    if(chartGran==='match'){
+      kpis.innerHTML='<div class="stat-box"><div class="k">直近10戦 勝率</div><div class="v">'+fmtPct(latest.rate)+'</div></div><div class="stat-box"><div class="k">直近20戦</div><div class="v">'+(last20.length?fmtPct(w20/last20.length):'—')+'</div></div><div class="stat-box"><div class="k">通算</div><div class="v">'+fmtPct(ms.filter(function(m){return m.res==='W';}).length/ms.length)+'</div></div>';
+    } else {
+      kpis.innerHTML='<div class="stat-box"><div class="k">'+esc(latest.label)+'</div><div class="v">'+fmtPct(latest.rate)+'</div></div><div class="stat-box"><div class="k">期間</div><div class="v">'+pts.length+'<small> 期間</small></div></div><div class="stat-box"><div class="k">通算</div><div class="v">'+fmtPct(ms.filter(function(m){return m.res==='W';}).length/ms.length)+'</div></div>';
+    }
+  }
   var W=680,H=300,padL=44,padR=16,padT=16,padB=26;
   var tMin=pts[0].ts,tMax=pts[pts.length-1].ts;
   function X(ts){ return padL+(W-padL-padR)*(tMin===tMax?0.5:(ts-tMin)/(tMax-tMin)); }
@@ -2655,16 +2723,33 @@ function renderWinRateChart(box,selWrap,nameEl,kpis,ms){
   var grid='';
   [0,0.25,0.5,0.75,1].forEach(function(v){ var y=Y(v); grid+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="'+(v===0.5?1.2:0.7)+'" '+(v===0.5?'stroke-dasharray="6 4"':'opacity="0.7"')+'/><text x="'+(padL-6)+'" y="'+(y+4).toFixed(1)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+Math.round(v*100)+'%</text>'; });
   var d=pts.map(function(p,i){return (i?'L':'M')+X(p.ts).toFixed(1)+' '+Y(p.rate).toFixed(1);}).join(' ');
-  var area=d+' L'+X(tMax).toFixed(1)+' '+Y(0).toFixed(1)+' L'+X(tMin).toFixed(1)+' '+Y(0).toFixed(1)+' Z';
-  var dots=pts.map(function(p,i){ var last=i===pts.length-1; return '<circle cx="'+X(p.ts).toFixed(1)+'" cy="'+Y(p.rate).toFixed(1)+'" r="'+(last?4.5:2.4)+'" fill="var(--win)"><title>'+new Date(p.ts).toLocaleDateString('ja-JP')+' 直近'+p.n+'戦 '+fmtPct(p.rate)+'</title></circle>'; }).join('');
-  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="直近10戦の勝率推移グラフ">'+grid+'<path d="'+area+'" fill="var(--win)" opacity="0.12"/><path d="'+d+'" fill="none" stroke="var(--win)" stroke-width="2.5"/>'+dots+'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+new Date(tMin).toLocaleDateString('ja-JP')+'</text><text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+new Date(tMax).toLocaleDateString('ja-JP')+' ・ 直近10戦</text></svg>';
+  var area=pts.length>1?(d+' L'+X(tMax).toFixed(1)+' '+Y(0).toFixed(1)+' L'+X(tMin).toFixed(1)+' '+Y(0).toFixed(1)+' Z'):'';
+  var dots=pts.map(function(p,i){ var last=i===pts.length-1; var ttl=chartGran==='match'?(new Date(p.ts).toLocaleDateString('ja-JP')+' 直近'+p.n+'戦 '+fmtPct(p.rate)):(p.label+' '+p.w+'-'+p.l+' ('+p.n+') '+fmtPct(p.rate)); return '<circle cx="'+X(p.ts).toFixed(1)+'" cy="'+Y(p.rate).toFixed(1)+'" r="'+(last?4.5:2.4)+'" fill="var(--win)"><title>'+esc(ttl)+'</title></circle>'; }).join('');
+  var leftLbl=axisLabel(tMin,pts[0].label), rightLbl=axisLabel(tMax,pts[pts.length-1].label);
+  var rightTxt=chartGran==='match'?(rightLbl+' ・ 直近10戦'):rightLbl;
+  var ariaLbl=chartGran==='match'?'直近10戦の勝率推移グラフ':'期間別勝率推移グラフ';
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+ariaLbl+'">'+grid+(area?'<path d="'+area+'" fill="var(--win)" opacity="0.12"/>':'')+'<path d="'+d+'" fill="none" stroke="var(--win)" stroke-width="2.5"/>'+dots+'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+esc(leftLbl)+'</text><text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+esc(rightTxt)+'</text></svg>';
 }
 function renderBestChart(box,selWrap,nameEl,kpis,ms){
   selWrap.innerHTML='';
   var withGsp=ms.filter(function(m){return m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';});
   if(withGsp.length<2){ nameEl.hidden=true; if(kpis)kpis.innerHTML=''; box.innerHTML='<p class="none-msg" style="border:0;padding:6px">戦闘力つきの記録が2件以上で表示されます。</p>'; return; }
   var best=-Infinity, pts=[], updates=[];
-  withGsp.forEach(function(m){ var v=Number(m.gsp); if(v>best){ best=v; updates.push({ts:m.ts,gsp:v,my:m.my}); } pts.push({ts:m.ts,gsp:best,my:m.my}); });
+  if(chartGran==='match'){
+    withGsp.forEach(function(m){ var v=Number(m.gsp); if(v>best){ best=v; updates.push({ts:m.ts,gsp:v,my:m.my,label:null}); } pts.push({ts:m.ts,gsp:best,my:m.my,label:null}); });
+  } else {
+    var bmap={},borderOrder=[];
+    withGsp.forEach(function(m){
+      var v=Number(m.gsp); if(v>best) best=v;
+      var pi=periodInfoFor(m.ts,chartGran);
+      if(!bmap[pi.key]){ bmap[pi.key]={ts:pi.start,label:pi.label,gsp:best,my:m.my}; borderOrder.push(bmap[pi.key]); }
+      var be=bmap[pi.key]; be.gsp=best; be.my=m.my;
+    });
+    borderOrder.sort(function(a,b){return a.ts-b.ts;});
+    pts=borderOrder;
+    var prevBest=-Infinity;
+    pts.forEach(function(p){ if(p.gsp>prevBest){ updates.push({ts:p.ts,gsp:p.gsp,my:p.my,label:p.label}); prevBest=p.gsp; } });
+  }
   var curBest=pts[pts.length-1].gsp;
   var first=withGsp[0];
   if(kpis) kpis.innerHTML='<div class="stat-box"><div class="k">自己ベスト</div><div class="v" style="font-size:16px">'+fmtGsp(curBest)+'</div></div><div class="stat-box"><div class="k">更新回数</div><div class="v">'+updates.length+'<small> 回</small></div></div><div class="stat-box"><div class="k">初回記録</div><div class="v" style="font-size:16px">'+fmtGsp(first.gsp)+'</div></div>';
@@ -2677,10 +2762,10 @@ function renderBestChart(box,selWrap,nameEl,kpis,ms){
   var grid='';
   for(var gi=0;gi<=4;gi++){ var gv=min+(max-min)*gi/4; var y=Y(gv); grid+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="0.7" opacity="0.7"/><text x="'+(padL-6)+'" y="'+(y+4).toFixed(1)+'" font-size="10.5" fill="var(--muted)" text-anchor="end">'+fmtGsp(Math.round(gv))+'</text>'; }
   var d=pts.map(function(p,i){return (i?'L':'M')+X(p.ts).toFixed(1)+' '+Y(p.gsp).toFixed(1);}).join(' ');
-  var upDots=updates.map(function(u){ return '<circle cx="'+X(u.ts).toFixed(1)+'" cy="'+Y(u.gsp).toFixed(1)+'" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"><title>'+esc(u.my||'')+' '+new Date(u.ts).toLocaleDateString('ja-JP')+' '+fmtGsp(u.gsp)+'</title></circle><text x="'+X(u.ts).toFixed(1)+'" y="'+(Y(u.gsp)-10).toFixed(1)+'" font-size="11" font-weight="800" fill="var(--accent)" text-anchor="middle">'+fmtGsp(u.gsp)+'</text>'; }).join('');
+  var upDots=updates.map(function(u){ var ttl=esc(u.my||'')+' '+pointTitle(u.label,u.ts)+' '+fmtGsp(u.gsp); return '<circle cx="'+X(u.ts).toFixed(1)+'" cy="'+Y(u.gsp).toFixed(1)+'" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"><title>'+ttl+'</title></circle><text x="'+X(u.ts).toFixed(1)+'" y="'+(Y(u.gsp)-10).toFixed(1)+'" font-size="11" font-weight="800" fill="var(--accent)" text-anchor="middle">'+fmtGsp(u.gsp)+'</text>'; }).join('');
   var border=currentVipBorder(); var yVip=Y(border);
   var vipLine=''; if(border>min&&border<max){ vipLine='<line x1="'+padL+'" y1="'+yVip.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yVip.toFixed(1)+'" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="7 4" opacity="0.7"/><text x="'+(W-padR)+'" y="'+(yVip-4).toFixed(1)+'" font-size="11" fill="var(--accent)" text-anchor="end">VIP '+fmtGsp(border)+'</text>'; }
-  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="自己ベスト戦闘力の更新推移グラフ">'+grid+vipLine+'<path d="'+d+'" fill="none" stroke="var(--ink)" stroke-width="2.5"/>'+upDots+'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+new Date(tMin).toLocaleDateString('ja-JP')+'</text><text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+new Date(tMax).toLocaleDateString('ja-JP')+'</text></svg>';
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="自己ベスト戦闘力の更新推移グラフ">'+grid+vipLine+'<path d="'+d+'" fill="none" stroke="var(--ink)" stroke-width="2.5"/>'+upDots+'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+esc(axisLabel(tMin,pts[0].label))+'</text><text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+esc(axisLabel(tMax,pts[pts.length-1].label))+'</text></svg>';
 }
 /* キャラ別ミニグラフ：キャラごとに小さなグラフを並べ、スケールはキャラごとに自前。
    VIP／魔境ラインはそのキャラの範囲内にある時だけ引く。 */
@@ -2701,9 +2786,9 @@ function renderGspMini(box,byChar,visChars,colorOf,border,makyo1){
     if(border>mn&&border<mx){ var yv=Y(border); s+='<line x1="'+padL+'" y1="'+yv.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yv.toFixed(1)+'" stroke="var(--accent)" stroke-width="1" stroke-dasharray="5 3"/><text x="'+(W-padR)+'" y="'+(yv-3).toFixed(1)+'" font-size="9.5" font-weight="700" fill="var(--accent)" text-anchor="end">VIP '+fmtGsp(border)+'</text>'; }
     if(makyo1>mn&&makyo1<mx){ var ym=Y(makyo1); s+='<line x1="'+padL+'" y1="'+ym.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+ym.toFixed(1)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity="0.8"/><text x="'+(W-padR)+'" y="'+(ym-3).toFixed(1)+'" font-size="9.5" fill="var(--muted)" text-anchor="end">魔境Lv.1</text>'; }
     if(pts.length>1){ var d=pts.map(function(m,i){return (i?'L':'M')+X(m.ts).toFixed(1)+' '+Y(Number(m.gsp)).toFixed(1);}).join(' '); s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"/>'; }
-    pts.forEach(function(m,i){ var last=i===pts.length-1; s+='<circle cx="'+X(m.ts).toFixed(1)+'" cy="'+Y(Number(m.gsp)).toFixed(1)+'" r="'+(last?3.6:2)+'" fill="'+col+'"><title>'+esc(c)+' '+new Date(m.ts).toLocaleDateString('ja-JP')+' '+fmtGsp(m.gsp)+'</title></circle>'; });
+    pts.forEach(function(m,i){ var last=i===pts.length-1; s+='<circle cx="'+X(m.ts).toFixed(1)+'" cy="'+Y(Number(m.gsp)).toFixed(1)+'" r="'+(last?3.6:2)+'" fill="'+col+'"><title>'+esc(c)+' '+esc(pointTitle(m.label,m.ts))+' '+fmtGsp(m.gsp)+'</title></circle>'; });
     s+='<text x="'+padL+'" y="10" font-size="9.5" fill="var(--muted)">最高 '+fmtGsp(dMax)+'</text>';
-    s+='<text x="'+padL+'" y="'+(H-3)+'" font-size="9.5" fill="var(--muted)">'+new Date(t0).toLocaleDateString('ja-JP')+'</text><text x="'+(W-padR)+'" y="'+(H-3)+'" font-size="9.5" fill="var(--muted)" text-anchor="end">'+new Date(t1).toLocaleDateString('ja-JP')+'</text>';
+    s+='<text x="'+padL+'" y="'+(H-3)+'" font-size="9.5" fill="var(--muted)">'+esc(axisLabel(t0,pts[0].label))+'</text><text x="'+(W-padR)+'" y="'+(H-3)+'" font-size="9.5" fill="var(--muted)" text-anchor="end">'+esc(axisLabel(t1,pts[pts.length-1].label))+'</text>';
     html+='<div class="mini-panel"><div class="mini-head">'+faceImgHTML(c)+'<span class="mini-name">'+esc(c)+'</span><span class="mini-latest">'+fmtGsp(vs[vs.length-1])+'</span></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(c)+'の戦闘力グラフ">'+s+'</svg></div>';
   });
   html+='</div>';
@@ -2716,11 +2801,11 @@ function renderGspDelta(box,byChar,visChars,colorOf,border){
   visChars.forEach(function(c){
     var pts=byChar[c];
     for(var i=1;i<pts.length;i++){
-      bars.push({c:c,ts:pts[i].ts,id:pts[i].id,prev:Number(pts[i-1].gsp),delta:Number(pts[i].gsp)-Number(pts[i-1].gsp),gsp:Number(pts[i].gsp)});
+      bars.push({c:c,ts:pts[i].ts,id:pts[i].id,label:pts[i].label||null,prev:Number(pts[i-1].gsp),delta:Number(pts[i].gsp)-Number(pts[i-1].gsp),gsp:Number(pts[i].gsp)});
     }
   });
   bars.sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
-  if(!bars.length){ box.innerHTML='<p class="none-msg" style="border:0;padding:6px">増減を出すには同じキャラの記録が2件以上必要です。</p>'; return; }
+  if(!bars.length){ box.innerHTML='<p class="none-msg" style="border:0;padding:6px">'+(chartGran==='match'?'増減を出すには同じキャラの記録が2件以上必要です。':'増減を出すには同じキャラで2期間以上の記録が必要です。')+'</p>'; return; }
   var maxAbs=0; bars.forEach(function(b){ if(Math.abs(b.delta)>maxAbs) maxAbs=Math.abs(b.delta); });
   if(maxAbs===0) maxAbs=1;
   var W=680,H=300,padL=64,padR=16,padT=16,padB=26;
@@ -2736,16 +2821,17 @@ function renderGspDelta(box,byChar,visChars,colorOf,border){
   var rects=bars.map(function(b,i){
     var cx=padL+plotW*((i+0.5)/bars.length);
     var yTop=Y(Math.max(0,b.delta)), yBot=Y(Math.min(0,b.delta));
-    var r='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+yTop.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1.5,yBot-yTop).toFixed(1)+'" fill="'+colorOf[b.c]+'"><title>'+esc(b.c)+' '+new Date(b.ts).toLocaleDateString('ja-JP')+' '+fmtDiff(b.delta)+' → '+fmtGsp(b.gsp)+'</title></rect>';
+    var r='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+yTop.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1.5,yBot-yTop).toFixed(1)+'" fill="'+colorOf[b.c]+'"><title>'+esc(b.c)+' '+esc(pointTitle(b.label,b.ts))+' '+fmtDiff(b.delta)+' → '+fmtGsp(b.gsp)+'</title></rect>';
     var crossed=(b.prev<border&&b.gsp>=border)||(b.prev>=border&&b.gsp<border);
     if(crossed){ r+='<circle cx="'+cx.toFixed(1)+'" cy="'+(b.delta>=0?yTop-6:yBot+6).toFixed(1)+'" r="3.2" fill="var(--accent)"><title>'+(b.gsp>=border?'VIP到達':'VIP割れ')+' '+fmtGsp(b.gsp)+'</title></circle>'; }
     return r;
   }).join('');
   var up=0,down=0; bars.forEach(function(b){ if(b.delta>0)up+=b.delta; else down+=b.delta; });
-  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="試合ごとの戦闘力増減バーグラフ">'+grid+rects
+  var unitLbl=chartGran==='match'?'試合':'期間';
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="戦闘力増減バーグラフ">'+grid+rects
     +'<text x="'+padL+'" y="11" font-size="11" fill="var(--muted)">合計 +'+fmtGsp(up)+' / '+fmtDiff(down)+'</text>'
-    +'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+new Date(bars[0].ts).toLocaleDateString('ja-JP')+'</text>'
-    +'<text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+new Date(bars[bars.length-1].ts).toLocaleDateString('ja-JP')+' ・ '+bars.length+'試合</text></svg>';
+    +'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+esc(axisLabel(bars[0].ts,bars[0].label))+'</text>'
+    +'<text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+esc(axisLabel(bars[bars.length-1].ts,bars[bars.length-1].label))+' ・ '+bars.length+unitLbl+'</text></svg>';
 }
 function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
   var all=sortedAll.filter(function(m){return m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';});
@@ -2778,12 +2864,15 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
       selWrap.appendChild(b);
     });
   }
+  var byCharAgg={};
+  chars.forEach(function(c){ byCharAgg[c]=aggGspPoints(byChar[c]); });
   var visChars=chars.filter(function(c){return !chartHidden[c];});
+  var aggTotal=0; visChars.forEach(function(c){ aggTotal+=byCharAgg[c].length; });
   nameEl.hidden=false;
   if(chars.length===1){
-    nameEl.innerHTML=medalHTML(rankMap[chars[0]])+esc(chars[0])+'<small>'+all.length+'件</small>';
+    nameEl.innerHTML=medalHTML(rankMap[chars[0]])+esc(chars[0])+'<small>'+(chartGran==='match'?all.length+'件':aggTotal+'期間')+'</small>';
   } else if(visChars.length===chars.length){
-    nameEl.innerHTML='全'+chars.length+'キャラ<small>'+all.length+'件</small>';
+    nameEl.innerHTML='全'+chars.length+'キャラ<small>'+(chartGran==='match'?all.length+'件':aggTotal+'期間')+'</small>';
   } else {
     nameEl.innerHTML=visChars.length+'／'+chars.length+'キャラ<small>凡例タップで切替</small>';
   }
@@ -2792,10 +2881,10 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
     return;
   }
   var visPts=[];
-  visChars.forEach(function(c){ byChar[c].forEach(function(m){ visPts.push(m); }); });
+  visChars.forEach(function(c){ byCharAgg[c].forEach(function(m){ visPts.push(m); }); });
   visPts.sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
-  if(gspView==='mini'){ renderGspMini(box,byChar,visChars,colorOf,border,makyo1); return; }
-  if(gspView==='delta'){ renderGspDelta(box,byChar,visChars,colorOf,border); return; }
+  if(gspView==='mini'){ renderGspMini(box,byCharAgg,visChars,colorOf,border,makyo1); return; }
+  if(gspView==='delta'){ renderGspDelta(box,byCharAgg,visChars,colorOf,border); return; }
   var W=680,H=360,padL=64,padR=112,padT=18,padB=26;
   var vals=visPts.map(function(m){return Number(m.gsp);});
   var allVals= gspScale==='fit'? vals.slice() : vals.concat([border,makyo1]);
@@ -2810,12 +2899,12 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
   var yVip=Y(border), yMakyo=Y(makyo1);
   var series='', labels=[];
   visChars.forEach(function(c){
-    var pts=byChar[c], col=colorOf[c];
+    var pts=byCharAgg[c], col=colorOf[c];
     var d=pts.map(function(m,i){return (i?'L':'M')+X(m.ts).toFixed(1)+' '+Y(Number(m.gsp)).toFixed(1);}).join(' ');
     if(pts.length>1) series+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"/>';
     pts.forEach(function(m,i){
       var last=i===pts.length-1;
-      series+='<circle cx="'+X(m.ts).toFixed(1)+'" cy="'+Y(Number(m.gsp)).toFixed(1)+'" r="'+(last?4:2.6)+'" fill="'+col+'"'+(last?' stroke="var(--surface)" stroke-width="1.5"':'')+'><title>'+esc(c)+' '+new Date(m.ts).toLocaleDateString('ja-JP')+' '+fmtGsp(m.gsp)+'</title></circle>';
+      series+='<circle cx="'+X(m.ts).toFixed(1)+'" cy="'+Y(Number(m.gsp)).toFixed(1)+'" r="'+(last?4:2.6)+'" fill="'+col+'"'+(last?' stroke="var(--surface)" stroke-width="1.5"':'')+'><title>'+esc(c)+' '+esc(pointTitle(m.label,m.ts))+' '+fmtGsp(m.gsp)+'</title></circle>';
     });
     var lm=pts[pts.length-1];
     labels.push({c:c,col:col,y:Y(Number(lm.gsp)),gsp:Number(lm.gsp)});
@@ -2846,8 +2935,8 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
     +refLines
     +series+labelSvg
     +'<text x="'+padL+'" y="11" font-size="11" fill="var(--muted)">最高 '+fmtGsp(Math.max.apply(null,vals))+'（'+esc(visPts[maxIdx].my||'')+'）</text>'
-    +'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+new Date(tMin).toLocaleDateString('ja-JP')+'</text>'
-    +'<text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+new Date(tMax).toLocaleDateString('ja-JP')+'</text>'
+    +'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+esc(axisLabel(tMin,visPts[0].label))+'</text>'
+    +'<text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+esc(axisLabel(tMax,visPts[visPts.length-1].label))+'</text>'
     +'</svg>';
 }
 function aggTable(key){
@@ -3749,6 +3838,7 @@ ocrFile.addEventListener('change',function(){
 });
 function renderAll(){ renderPickers(); renderPending(); renderVip(); renderStats(); renderChart(); renderOppTable(); renderMyTable(); renderHistory(); renderMuSection(); }
 document.querySelectorAll('#vizSwitch button').forEach(function(b){ b.addEventListener('click',function(){ vizMode=b.getAttribute('data-viz'); renderChart(); }); });
+document.querySelectorAll('#granSwitch button').forEach(function(b){ b.addEventListener('click',function(){ chartGran=b.getAttribute('data-gran'); renderChart(); }); });
 document.querySelectorAll('#gspViewSwitch button').forEach(function(b){ b.addEventListener('click',function(){ gspView=b.getAttribute('data-gview'); renderChart(); }); });
 document.querySelectorAll('#gspScaleSwitch button').forEach(function(b){ b.addEventListener('click',function(){ gspScale=b.getAttribute('data-gscale'); renderChart(); }); });
 /* ================= Help (?) ================= */
@@ -3773,7 +3863,7 @@ var HELP_CONTENT={
  'g-ledge-myth':{t:'誤解・注意点',h:'<p>崖まわりでよくある思い込みの訂正です。</p>'},
  'g-ledge-unconfirmed':{t:'未確認',h:'<p>「ぶら下がりへの直撃」の裏が取れなかったもの。推測で断定はしていません。</p>'},
  vip:{t:'VIPボーダー（推定）について',h:'<p>クマメイトツールの管理人が入力した基準値をもとにした推定値 15,037,188（2026年12月4日 07:59 JST時点）に、経過分数×1を加えて算出した推定値です。あくまで推定値であり、管理人の基準値更新で変わります。段位もクマメイト独自定義で、任天堂の公式見解ではありません。最新の値は <a href="https://kumamate.net/vip/" target="_blank" rel="noopener">クマメイトツール</a> で確認してください。</p><p>各段位の必要戦闘力は、現在のVIPボーダー推定値にクマメイトの指数を掛けて算出しています。</p><p><strong>目安の勝ち数について</strong>：帯域別の1勝あたり上昇幅（〜1,000万：約25万／1,000万〜1,350万：約20万／1,350万〜1,470万：約15万／1,470万〜ボーダー：約10万〜16万）から逆算したもので、正確な値ではありません。相手の戦闘力で大きく変わり、負けると戦闘力が下がってVIPは遠のきます。</p>'},
- chart:{t:'グラフについて',h:'<p><strong>戦闘力</strong>：見せ方を切替可能。重ね線＝全キャラを1枚に重ねる（軸は全体（VIP含む）／データに寄せる）。キャラ別＝キャラごとの小グラフ（自前スケール）。増減バー＝同キャラの前戦との差を1試合1本で表示し、VIPを跨いだ試合に印。凡例タップで表示／非表示は全表示共通。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：直近10戦の勝率の動き。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、期間別、直近フォーム。戦数が少ないものは表示しません。</p><p><strong>期間別</strong>：日別／週別／月別の切り替え。週は月曜始まり。各行は勝率バー・勝敗（試合数）と、その期間の最後に記録された戦闘力。</p>'},
+ chart:{t:'グラフについて',h:'<p><strong>粒度</strong>：試合ごと／日別／週別（月曜始まり）／月別。日別・週別・月別は期間ごとに集約：戦闘力＝期間末の値、勝率推移＝期間内の勝率、ベスト更新＝期間末時点の自己ベスト、増減バー＝期間ごとの合計増減。横軸は日別 M/D、週別 M/D〜、月別 YYYY/M。</p><p><strong>戦闘力</strong>：見せ方を切替可能。重ね線＝全キャラを1枚に重ねる（軸は全体（VIP含む）／データに寄せる）。キャラ別＝キャラごとの小グラフ（自前スケール）。増減バー＝粒度が試合ごとのときは同キャラの前戦との差を1試合1本、期間粒度では期間ごとの合計増減を1期間1本で表示し、VIPを跨いだものに印。凡例タップで表示／非表示は全表示共通。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：試合ごとは直近10戦の勝率、期間粒度では期間内の勝率。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。期間粒度では期間末時点の自己ベストを結ぶ。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、期間別、直近フォーム。戦数が少ないものは表示しません。</p><p><strong>期間別</strong>：日別／週別／月別の切り替え。週は月曜始まり。各行は勝率バー・勝敗（試合数）と、その期間の最後に記録された戦闘力。</p>'},
  opp:{t:'相手キャラ別について',h:'<p>勝率の低い順（＝苦手な順）に並んでいます。対戦数が少ない相手は「参考」と表示します。</p><p>「相性」は自分のキャラ×相手キャラの一般論です。相性データ未収録のキャラで対戦した場合は「五分・未収録」と表示します。詳しくはデータタブの「相性」を参照。</p>'},
  pending:{t:'対戦待ちについて',h:'<p>対戦前に自分のキャラと相手のキャラだけを登録しておくリストです。記録シートでキャラを2つ選んで「キャラだけ先に登録（結果はあとで）」を押すと入ります。</p><ul><li>結果はあとから、各カードの戦闘力（任意）と「勝ち／負け」を1タップで登録できます。「画像で結果」からスクショ読み取りで勝敗と戦闘力を入れることもできます（読み取ったキャラで上書きはしません）</li><li>結果を入れるまでは対戦待ちは戦績・勝率・グラフ・VIP計算に含まれません</li><li>キャラ変更は「キャラ変更」から、やめる場合は「削除」からできます。複数登録でき、古い順に並びます</li><li>対戦待ちも記録と同じ端末のブラウザ内に保存されます</li></ul>'},
  hist:{t:'対戦歴について',h:'<p>行をタップすると編集・削除できます。新しい順に表示しています。</p>'},
