@@ -374,10 +374,19 @@ table.mu.my-table tr.rank-bronze .face-sm{box-shadow:0 0 0 2px #c47a3a,0 0 0 4px
 table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .vip-details{margin-top:8px}
 .vip-details summary{min-height:40px;display:flex;align-items:center;font-size:13.5px;font-weight:800;cursor:pointer;color:var(--muted)}
+.rank-details>summary{list-style:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;min-height:48px;padding:10px 12px;color:var(--ink);font-size:14.5px;gap:8px;-webkit-tap-highlight-color:transparent}
+.rank-details>summary::-webkit-details-marker{display:none}
+.rank-details>summary .ms-ico{font-size:21px;color:var(--muted)}
+.rank-details>summary .rank-chev{margin-left:auto;font-size:24px;transition:transform .18s ease}
+.rank-details[open]>summary .rank-chev{transform:rotate(180deg)}
+.rank-details>summary:active{opacity:.7}
+@media(prefers-reduced-motion:reduce){.rank-details>summary .rank-chev{transition:none}}
 .vip-note{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.6}
-.share-row{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-.share-btn{width:100%;min-height:56px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
-.share-btn:disabled{opacity:.45;cursor:not-allowed}
+.sum-share{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:58px;min-height:54px;padding:6px 8px;border:1px solid var(--ink);border-radius:6px;background:var(--ink);color:var(--bg);font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sum-share .ms-ico{font-size:22px}
+.sum-share-lbl{font-size:11px;font-weight:800;line-height:1.2}
+.sum-share:disabled{opacity:.45;cursor:not-allowed}
+.sum-share:active{opacity:.7}
 .share-hint{font-size:12.5px;color:var(--muted);margin:8px 0 0;text-align:center}
 .share-modal{width:min(92vw,480px)}
 .share-preview{display:block;width:min(100%,270px);aspect-ratio:9/16;object-fit:cover;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#111}
@@ -621,7 +630,6 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
   section.group{margin-top:18px}
   .controls{padding:8px 0 8px}
   .grid-label{margin:10px 0 5px}
-  .share-row{margin-top:8px;padding-top:8px}
   footer{margin-top:24px}
 }
 /* ===== Summary (first view) ===== */
@@ -638,6 +646,9 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 .sum-cell{background:var(--surface2);border-radius:6px;padding:7px 10px;min-width:0}
 .sum-cell .k{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
 .sum-cell .v{font-size:16.5px;font-weight:900;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum-rank-row{display:flex;align-items:baseline;gap:8px;margin-top:6px;background:var(--surface2);border-radius:6px;padding:7px 10px;min-width:0}
+.sum-rank-row .k{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.sum-rank-row .v{font-size:16.5px;font-weight:900;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ===== Collapsible sections (record view) ===== */
 .trk-sec>h2.sec-head{cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .trk-sec>h2.sec-head:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -676,12 +687,15 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="sum-lbl">最新戦闘力</div>
 <div class="sum-gsp" id="sumGsp">—</div>
 </div>
+<button class="sum-share" type="button" id="btnShareCard" aria-label="シェア画像を作る"><span class="ms-ico" aria-hidden="true">share</span><span class="sum-share-lbl">シェア</span></button>
 </div>
 <div class="sum-grid">
 <div class="sum-cell"><div class="k">VIPまで</div><div class="v" id="sumDiff">—</div></div>
 <div class="sum-cell"><div class="k">VIPまで あと約</div><div class="v" id="sumWins">—</div></div>
 <div class="sum-cell"><div class="k">通算勝率</div><div class="v" id="sumRate">—</div></div>
 </div>
+<div class="sum-rank-row"><span class="k">段位</span><span class="v" id="sumRank">—</span></div>
+<p class="share-hint" id="shareHint" hidden>戦闘力を登録すると作れます</p>
 </section>
 
 <section class="trk-sec" id="pendingSec" aria-label="対戦待ち">
@@ -704,13 +718,9 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <button class="help-btn" type="button" data-help="vip" aria-label="VIPボーダーの説明" style="margin-left:0">?</button>
 </div>
 <div class="vip-chars" id="vipCharRow" role="group" aria-label="VIP表示のキャラ切り替え"></div>
-<details class="vip-details">
-<summary>段位一覧・シェア</summary>
+<details class="vip-details rank-details">
+<summary><span class="ms-ico" aria-hidden="true">leaderboard</span><span>段位一覧</span><span class="ms-ico rank-chev" aria-hidden="true">expand_more</span></summary>
 <div class="vip-detail-extra" id="vipDetailExtra"></div>
-<div class="share-row">
-<button class="btn dark share-btn" type="button" id="btnShareCard">シェア画像を作る</button>
-<p class="share-hint" id="shareHint" hidden>戦闘力を登録すると作れます</p>
-</div>
 <div id="rankTableWrap" style="margin-top:12px"></div>
 <div class="vip-sub" id="vipBorderSub">読み込み中…</div>
 </details>
@@ -782,7 +792,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <label>勝敗</label>
 <div class="seg"><button type="button" id="editWin">勝ち</button><button type="button" id="editLose">負け</button></div>
 <label for="editGsp">戦闘力（任意）</label>
-<input id="editGsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="例：15,032,803">
+<input id="editGsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="">
 <p class="gsp-diff-line" id="editGspDiff" hidden></p>
 <label for="editDate">日時</label>
 <input id="editDate" type="datetime-local">
@@ -1334,7 +1344,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div id="sheetResultArea">
 <div class="gsp-row">
 <label for="gspInput">戦闘力（任意）</label>
-<input class="gsp-input" id="gspInput" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="例：15,032,803">
+<input class="gsp-input" id="gspInput" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="">
 </div>
 <p class="gsp-diff-line" id="gspDiff" hidden></p>
 <div class="wl-row">
@@ -1441,7 +1451,22 @@ if(window.visualViewport){
   window.visualViewport.addEventListener('resize',adjustSheetForKeyboard);
   window.visualViewport.addEventListener('scroll',adjustSheetForKeyboard);
 }
-function openSheet(){ quickSheet.hidden=false; sheetBackdrop.hidden=false; lockScroll(); adjustSheetForKeyboard(); updateGspDiff(); }
+function updateGspPlaceholder(){
+  var gi=document.getElementById('gspInput'); if(!gi) return;
+  var prev=null;
+  try{ if(typeof store!=='undefined'&&store&&store.myChar) prev=prevGspFor(store.myChar,null); }catch(e){ prev=null; }
+  gi.placeholder=(prev===null||prev===undefined||prev==='')?'':fmtGsp(prev);
+}
+function resetSheetScroll(){
+  var sb=document.getElementById('sheetBody'); if(!sb) return;
+  try{ sb.scrollTo({top:0,behavior:'instant'}); }catch(e){}
+  sb.scrollTop=0;
+  if(window.requestAnimationFrame){ window.requestAnimationFrame(function(){ var b=document.getElementById('sheetBody'); if(b) b.scrollTop=0; }); }
+}
+function openSheet(keepGsp){
+  if(!keepGsp){ var gi=document.getElementById('gspInput'); if(gi) gi.value=''; }
+  quickSheet.hidden=false; sheetBackdrop.hidden=false; lockScroll(); adjustSheetForKeyboard(); resetSheetScroll(); updateGspPlaceholder(); updateGspDiff();
+}
 function closeSheet(){ if(quickSheet.hidden)return; quickSheet.hidden=true; sheetBackdrop.hidden=true; quickSheet.style.bottom=''; var bw=document.getElementById('btnWin'),bl=document.getElementById('btnLose'); if(bw)bw.classList.remove('suggest'); if(bl)bl.classList.remove('suggest'); var sn=document.getElementById('sheetOcrNote'); if(sn)sn.hidden=true; unlockScroll(); }
 /* Sheet modes — the layout itself says what the sheet is for, no
    explanatory text:
@@ -1506,7 +1531,7 @@ document.getElementById('fabRecord').addEventListener('click',function(){ resetS
 document.getElementById('sheetClose').addEventListener('click',closeSheet);
 sheetBackdrop.addEventListener('click',closeSheet);
 var openRec2=document.getElementById('openRecord2');
-if(openRec2) openRec2.addEventListener('click',openSheet);
+if(openRec2) openRec2.addEventListener('click',function(){ openSheet(); });
 var openOcrSheetBtn=document.getElementById('openOcrSheet');
 if(openOcrSheetBtn) openOcrSheetBtn.addEventListener('click',function(){ document.getElementById('ocrFile').click(); });
 document.body.appendChild(document.getElementById('toast'));
@@ -1972,6 +1997,7 @@ bindGspInput(document.getElementById('editGsp'));
    after OCR fills the field (applyOcrToSheet ends in renderPickers). */
 function updateGspDiff(){
   paintGspDiff(document.getElementById('gspDiff'), parseGspValue(gspInput.value), prevGspFor(store.myChar,null));
+  updateGspPlaceholder();
 }
 gspInput.addEventListener('input',updateGspDiff);
 var btnWin=document.getElementById('btnWin'), btnLose=document.getElementById('btnLose');
@@ -2228,8 +2254,10 @@ function renderPending(){
     var card=document.createElement('div'); card.className='pending-card'; card.setAttribute('data-pid',String(p.id));
     var d=new Date(p.ts);
     var when=(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    var pendingPrev=prevGspFor(p.my,null);
+    var pendingPh=(pendingPrev===null||pendingPrev===undefined)?'':fmtGsp(pendingPrev);
     card.innerHTML='<div class="pending-main">'+histCharHTML(p.my)+'<span class="hist-vs">vs</span>'+histCharHTML(p.opp)+'<span class="pending-time">'+when+' 登録</span></div>'
-      +'<div class="gsp-row"><label>戦闘力（任意）</label><input class="gsp-input pending-gsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="例：15,032,803"></div>'
+      +'<div class="gsp-row"><label>戦闘力（任意）</label><input class="gsp-input pending-gsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="'+pendingPh+'"></div>'
       +'<p class="gsp-diff-line pending-diff" hidden></p>'
       +'<div class="wl-row"><button class="wl-btn win pending-win" type="button">勝ち</button><button class="wl-btn lose pending-lose" type="button">負け</button></div>'
       +'<div class="pending-actions"><button class="btn pending-ocr" type="button">画像で結果</button><button class="btn pending-edit" type="button">キャラ変更</button><button class="btn danger pending-del" type="button">削除</button></div>';
@@ -2486,7 +2514,7 @@ function renderVip(){
 function renderSummary(){
   var faceEl=document.getElementById('sumFace'), gspEl=document.getElementById('sumGsp'),
       diffEl=document.getElementById('sumDiff'), winsEl=document.getElementById('sumWins'),
-      rateEl=document.getElementById('sumRate');
+      rateEl=document.getElementById('sumRate'), rankEl=document.getElementById('sumRank');
   if(!gspEl) return;
   var ms=store.matches, w=ms.filter(function(m){return m.res==='W';}).length;
   rateEl.textContent= ms.length? (Math.round(w/ms.length*1000)/10)+'%':'—';
@@ -2495,10 +2523,12 @@ function renderSummary(){
   var latest = vipCharSel ? perChar.filter(function(m){return m.my===vipCharSel;})[0] : latestGspMatch();
   if(!latest){
     faceEl.innerHTML=''; gspEl.textContent='—'; diffEl.textContent='—'; winsEl.textContent='—';
+    if(rankEl) rankEl.textContent='—';
     return;
   }
   faceEl.innerHTML=histCharHTML(latest.my);
   gspEl.textContent=fmtGsp(latest.gsp);
+  if(rankEl) rankEl.textContent=rankFor(Number(latest.gsp),border).cur.n;
   var diff=border-Number(latest.gsp);
   if(diff<=0){
     diffEl.textContent='到達';
@@ -3090,7 +3120,7 @@ document.getElementById('editOppChange').addEventListener('click',function(){ va
 document.getElementById('editSearch').addEventListener('input',function(){ filterTiles(editBox, this.value||''); });
 /* Edit box: same "前回比" line as the record sheet, comparing against
    the edited character's other records (the edited match excluded). */
-function updateEditGspDiff(){ paintGspDiff(document.getElementById('editGspDiff'), parseGspValue(document.getElementById('editGsp').value), prevGspFor(editMyVal, editId)); }
+function updateEditGspDiff(){ var prevE=prevGspFor(editMyVal, editId); paintGspDiff(document.getElementById('editGspDiff'), parseGspValue(document.getElementById('editGsp').value), prevE); var eg=document.getElementById('editGsp'); if(eg) eg.placeholder=(prevE===null||prevE===undefined)?'':fmtGsp(prevE); }
 document.getElementById('editGsp').addEventListener('input',updateEditGspDiff);
 function paintSeg(){
   document.getElementById('editWin').className = editRes==='W'?'sel-w':'';
@@ -3403,7 +3433,7 @@ function applyOcrToSheet(myName,oppName,res,g,extraCands){
   btnLose.classList.toggle('suggest',res==='L');
   closeOcrModal();
   resetSheetMode();
-  openSheet();
+  openSheet(true);
   var note=document.getElementById('sheetOcrNote');
   var parts=[];
   if(oppName)parts.push('相手：'+oppName);
