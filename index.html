@@ -219,6 +219,16 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .bar-val small{font-size:11px;color:var(--muted);font-weight:700}
 .time-row{display:flex;align-items:center;gap:8px;margin-top:7px}
 .time-lbl{font-size:12.5px;font-weight:800;white-space:nowrap;min-width:74px;font-variant-numeric:tabular-nums}
+.per-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.per-head h3{margin:0}
+.per-switch{display:flex;gap:4px}
+.per-switch button{min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+.per-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.per-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+.per-lbl{font-size:12.5px;font-weight:800;white-space:nowrap;min-width:98px;font-variant-numeric:tabular-nums}
+.per-val{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:86px;text-align:right}
+.per-val small{font-size:11px;color:var(--muted);font-weight:700}
+.per-gsp{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
 .streak-dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .streak-dots i{width:14px;height:14px;border-radius:50%;display:block}
 .streak-dots i.w{background:var(--win)}
@@ -2324,6 +2334,7 @@ function chartColorAt(i){
 }
 var chartHidden={};
 var vizMode='gsp';
+var periodMode='day';
 function fmtPct(v){ return Math.round(v*100)+'%'; }
 function barCls(rate){ return rate>=0.55?'hi':rate>=0.45?'mid':'lo'; }
 function renderVizPanels(){
@@ -2354,23 +2365,40 @@ function renderVizPanels(){
   if(timeRows.length>=2){
     html+='<div class="viz-panel"><h3>時間帯別 勝率</h3>'+timeRows.map(function(b){ var n=b.w+b.l, rate=n?b.w/n:0; return '<div class="time-row"><span class="time-lbl">'+b.label+'</span><span class="bar-track"><span class="bar-fill '+barCls(rate)+'" style="display:block;width:'+Math.round(rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(rate)+' <small>'+b.w+'-'+b.l+' ('+n+')</small></span></div>'; }).join('')+'</div>';
   }
-  // 直近フォーム + 日別
+  // 直近フォーム
   var last30=ms.slice(-30);
   if(last30.length>=5){
     var dots=last30.map(function(m){ return '<i class="'+(m.res==='W'?'w':'l')+'" title="'+(m.res==='W'?'勝ち':'負け')+'"></i>'; }).join('');
     var w30=last30.filter(function(m){return m.res==='W';}).length;
     html+='<div class="viz-panel"><h3>直近'+last30.length+'戦<small>'+w30+'勝'+(last30.length-w30)+'敗 ・ '+fmtPct(w30/last30.length)+'</small></h3><div class="streak-dots">'+dots+'</div></div>';
   }
-  // 日別勝率（直近7日分、試合のある日だけ）
-  var byDay={};
-  ms.forEach(function(m){ var d=new Date(m.ts); var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); var lbl=(d.getMonth()+1)+'/'+d.getDate(); if(!byDay[k])byDay[k]={lbl:lbl,w:0,l:0,ts:m.ts}; if(m.res==='W')byDay[k].w++; else byDay[k].l++; });
-  var days=Object.keys(byDay).map(function(k){return byDay[k];}).sort(function(a,b){return b.ts-a.ts;}).slice(0,7).reverse();
-  if(days.length>=3){
-    html+='<div class="viz-panel"><h3>日別</h3>'+days.map(function(d){ var n=d.w+d.l, rate=d.w/n; return '<div class="time-row"><span class="time-lbl">'+d.lbl+'</span><span class="bar-track"><span class="bar-fill '+barCls(rate)+'" style="display:block;width:'+Math.round(rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(rate)+' <small>'+d.w+'-'+d.l+' ('+n+')</small></span></div>'; }).join('')+'</div>';
-  }
+  // 期間別（日別／週別・月曜始まり／月別）：試合数・勝敗・勝率・期間末の戦闘力
+  var perMap={}, perOrder=[];
+  var lastGsp=null;
+  ms.forEach(function(m){
+    var d=new Date(m.ts), pk, plbl, pt;
+    if(periodMode==='month'){
+      pk='m'+d.getFullYear()+'-'+(d.getMonth()+1); plbl=d.getFullYear()+'/'+(d.getMonth()+1); pt=new Date(d.getFullYear(),d.getMonth(),1).getTime();
+    } else if(periodMode==='week'){
+      var mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));
+      var sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+      pk='w'+mon.getTime(); plbl=(mon.getMonth()+1)+'/'+mon.getDate()+'〜'+(sun.getMonth()+1)+'/'+sun.getDate(); pt=mon.getTime();
+    } else {
+      pk='d'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); plbl=(d.getMonth()+1)+'/'+d.getDate(); pt=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+    }
+    if(!perMap[pk]){ perMap[pk]={lbl:plbl,w:0,l:0,gsp:null,t:pt}; perOrder.push(perMap[pk]); }
+    var pe=perMap[pk];
+    if(m.res==='W')pe.w++; else pe.l++;
+    if(m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='') lastGsp=Number(m.gsp);
+    pe.gsp=lastGsp;
+  });
+  var perRows=perOrder.slice().sort(function(a,b){return b.t-a.t;}).slice(0, periodMode==='day'?14: periodMode==='week'?10:12);
+  var perBtns=[['day','日別'],['week','週別'],['month','月別']].map(function(p){ return '<button type="button" data-per="'+p[0]+'" aria-pressed="'+(periodMode===p[0]?'true':'false')+'">'+p[1]+'</button>'; }).join('');
+  html+='<div class="viz-panel"><div class="per-head"><h3>期間別</h3><div class="per-switch" role="group" aria-label="期間切り替え">'+perBtns+'</div></div>'+perRows.map(function(e){ var n=e.w+e.l, rate=n?e.w/n:0; return '<div class="per-row"><span class="per-lbl">'+e.lbl+'</span><span class="bar-track"><span class="bar-fill '+barCls(rate)+'" style="display:block;width:'+Math.round(rate*100)+'%"></span></span><span class="per-val">'+fmtPct(rate)+' <small>'+e.w+'-'+e.l+' ('+n+')</small>'+(e.gsp!==null?'<span class="per-gsp">'+fmtGsp(e.gsp)+'</span>':'')+'</span></div>'; }).join('')+'</div>';
   html+='</div>';
   if(html==='<div class="viz-grid"></div>'){ wrap.innerHTML=''; return; }
   wrap.innerHTML=html;
+  wrap.querySelectorAll('[data-per]').forEach(function(b){ b.addEventListener('click',function(){ periodMode=b.getAttribute('data-per'); renderVizPanels(); }); });
 }
 function renderChart(){
   var box=document.getElementById('chartBox');
@@ -3448,7 +3476,7 @@ var HELP_CONTENT={
  'g-ledge-myth':{t:'誤解・注意点',h:'<p>崖まわりでよくある思い込みの訂正です。</p>'},
  'g-ledge-unconfirmed':{t:'未確認',h:'<p>「ぶら下がりへの直撃」の裏が取れなかったもの。推測で断定はしていません。</p>'},
  vip:{t:'VIPボーダー（推定）について',h:'<p>クマメイトツールの管理人が入力した基準値をもとにした推定値 15,037,188（2026年12月4日 07:59 JST時点）に、経過分数×1を加えて算出した推定値です。あくまで推定値であり、管理人の基準値更新で変わります。段位もクマメイト独自定義で、任天堂の公式見解ではありません。最新の値は <a href="https://kumamate.net/vip/" target="_blank" rel="noopener">クマメイトツール</a> で確認してください。</p><p>各段位の必要戦闘力は、現在のVIPボーダー推定値にクマメイトの指数を掛けて算出しています。</p><p><strong>目安の勝ち数について</strong>：帯域別の1勝あたり上昇幅（〜1,000万：約25万／1,000万〜1,350万：約20万／1,350万〜1,470万：約15万／1,470万〜ボーダー：約10万〜16万）から逆算したもので、正確な値ではありません。相手の戦闘力で大きく変わり、負けると戦闘力が下がってVIPは遠のきます。</p>'},
- chart:{t:'グラフについて',h:'<p><strong>戦闘力</strong>：全キャラを重ねて表示。凡例タップで表示／非表示。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：直近10戦の勝率の動き。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、日別、直近フォーム。戦数が少ないものは表示しません。</p>'},
+ chart:{t:'グラフについて',h:'<p><strong>戦闘力</strong>：全キャラを重ねて表示。凡例タップで表示／非表示。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：直近10戦の勝率の動き。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、期間別、直近フォーム。戦数が少ないものは表示しません。</p><p><strong>期間別</strong>：日別／週別／月別の切り替え。週は月曜始まり。各行は勝率バー・勝敗（試合数）と、その期間の最後に記録された戦闘力。</p>'},
  opp:{t:'相手キャラ別について',h:'<p>勝率の低い順（＝苦手な順）に並んでいます。対戦数が少ない相手は「参考」と表示します。</p><p>「相性」は自分のキャラ×相手キャラの一般論です。相性データ未収録のキャラで対戦した場合は「五分・未収録」と表示します。詳しくはデータタブの「相性」を参照。</p>'},
  pending:{t:'対戦待ちについて',h:'<p>対戦前に自分のキャラと相手のキャラだけを登録しておくリストです。記録シートでキャラを2つ選んで「キャラだけ先に登録（結果はあとで）」を押すと入ります。</p><ul><li>結果はあとから、各カードの戦闘力（任意）と「勝ち／負け」を1タップで登録できます。「画像で結果」からスクショ読み取りで勝敗と戦闘力を入れることもできます（読み取ったキャラで上書きはしません）</li><li>結果を入れるまでは対戦待ちは戦績・勝率・グラフ・VIP計算に含まれません</li><li>キャラ変更は「キャラ変更」から、やめる場合は「削除」からできます。複数登録でき、古い順に並びます</li><li>対戦待ちも記録と同じ端末のブラウザ内に保存されます</li></ul>'},
  hist:{t:'対戦歴について',h:'<p>行をタップすると編集・削除できます。新しい順に表示しています。</p>'},
