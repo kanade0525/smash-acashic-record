@@ -1878,7 +1878,7 @@ function makeTile(name, selected, onPick){
     var img=document.createElement('img');
     img.alt=''; img.loading='lazy'; img.decoding='async';
     img.addEventListener('error',function(){ img.remove(); ini.style.display=''; });
-    img.src='assets/fighters/'+meta.s+'.webp';
+    img.src=faceURL(name);
     tw.appendChild(img);
   }
   var miiT=miiInfo(name);
@@ -4055,6 +4055,11 @@ var FACE_ALIAS={'ゼニガメ':'pokemon_trainer','フシギソウ':'pokemon_trai
 var FACE_NAMES=[];
 Object.keys(FIGHTER_ICON).forEach(function(n){ FACE_NAMES.push({name:n,slug:FIGHTER_ICON[n].s}); });
 Object.keys(FACE_ALIAS).forEach(function(n){ FACE_NAMES.push({name:n,slug:FACE_ALIAS[n]}); });
+/* Reverse lookup slug -> a canonical fighter name, so slug-based callers can
+   still resolve their image through faceURL(name). FIGHTER_ICON entries are
+   pushed first, so the first name seen per slug is a faceURL-resolvable one. */
+var SLUG_FACE_NAME={};
+FACE_NAMES.forEach(function(f){ if(!SLUG_FACE_NAME[f.slug]) SLUG_FACE_NAME[f.slug]=f.name; });
 function cardFaceSlugs(charText){
   var text=charText||'';
   var hits=[];
@@ -4082,8 +4087,10 @@ document.querySelectorAll('.card').forEach(function(card){
   var top=document.createElement('div'); top.className='card-top';
   var faces=document.createElement('div'); faces.className='card-faces';
   slugs.forEach(function(s){
+    var u=faceURL(SLUG_FACE_NAME[s]||'');
+    if(!u) return;
     var img=document.createElement('img');
-    img.src='assets/fighters/'+s+'.webp'; img.alt=''; img.loading='lazy'; img.decoding='async';
+    img.src=u; img.alt=''; img.loading='lazy'; img.decoding='async';
     img.addEventListener('error',function(){ img.remove(); });
     faces.appendChild(img);
   });
@@ -4452,7 +4459,7 @@ function slotSetFace(reel,name){
   var iniEl=reel.querySelector('.ini');
   iniEl.textContent=name?miiInitial(name):'?';
   var img=reel.querySelector('img');
-  if(name&&meta.s){ img.src='assets/fighters/'+meta.s+'.webp'; img.style.display='block'; iniEl.style.display='none'; }
+  if(name&&meta.s){ img.src=faceURL(name); img.style.display='block'; iniEl.style.display='none'; }
   else{ img.removeAttribute('src'); img.style.display='none'; iniEl.style.display=''; }
   var tag=reel.querySelector('.mii-tag');
   if(tag){ var t=name?miiInfo(name):null; if(t){ tag.textContent=t.short; tag.style.background=meta.c; tag.hidden=false; } else { tag.hidden=true; } }
