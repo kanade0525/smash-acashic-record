@@ -835,6 +835,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <section class="trk-sec" id="oppSec" aria-label="相手キャラ別成績">
 <h2>相手キャラ別<button class="help-btn" type="button" data-help="opp" aria-label="相手キャラ別の説明">?</button></h2>
 <div id="oppTableWrap"></div>
+<button class="btn see-all-btn" type="button" id="btnSeeAllOpp" hidden>すべて見る</button>
 </section>
 
 <section class="trk-sec" id="mgmtSec" aria-label="データ管理">
@@ -1425,6 +1426,10 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <section class="trk-sec" aria-label="対戦歴（全件）">
 <h2>対戦歴</h2>
 <div id="allHistWrap"></div>
+</section>
+<section class="trk-sec" aria-label="相手キャラ別（全件）">
+<h2>相手キャラ別</h2>
+<div id="allOppWrap"></div>
 </section>
 </div>
 </div>
@@ -3176,10 +3181,14 @@ function aggTable(key){
 }
 function renderOppTable(){
   var wrap=document.getElementById('oppTableWrap');
+  var allWrap=document.getElementById('allOppWrap');
+  var seeBtn=document.getElementById('btnSeeAllOpp');
   var agg=aggTable('opp');
   var rows=Object.keys(agg).map(function(k){ var a=agg[k]; return {k:k,w:a.w,l:a.l,n:a.w+a.l,rate:a.w/(a.w+a.l)}; });
-  if(!rows.length){ wrap.innerHTML='<p class="none-msg">まだ記録がありません。</p>'; return; }
-  rows.sort(function(a,b){ return a.rate-b.rate || b.n-a.n; });
+  if(!rows.length){ var nm='<p class="none-msg">まだ記録がありません。</p>'; wrap.innerHTML=nm; if(allWrap)allWrap.innerHTML=nm; if(seeBtn)seeBtn.hidden=true; return; }
+  /* Display order: most matches first; ties keep the previous order
+     (lowest win rate first). */
+  rows.sort(function(a,b){ return b.n-a.n || a.rate-b.rate; });
   /* 自分のキャラ×相手キャラごとの負け数（相性タグの判定用） */
   var pair={};
   store.matches.forEach(function(m){
@@ -3187,24 +3196,30 @@ function renderOppTable(){
     if(!pair[key]) pair[key]={my:m.my,opp:m.opp,l:0};
     if(m.res==='L') pair[key].l++;
   });
-  var html='<ul class="opp-list">';
-  rows.forEach(function(r){
-    var mine=[];
-    Object.keys(pair).forEach(function(key){ if(pair[key].opp===r.k) mine.push(pair[key]); });
-    var items=[], hasData=false;
-    mine.forEach(function(p){
-      var t=muTier(p.my,r.k);
-      if(t===null) return;
-      hasData=true;
-      var pre=mine.length>1?esc(p.my)+'：':'';
-      items.push('<span class="mu-pill '+muCls(t)+'">'+pre+muLabel(t)+'</span>');
+  function oppListHTML(list){
+    var html='<ul class="opp-list">';
+    list.forEach(function(r){
+      var mine=[];
+      Object.keys(pair).forEach(function(key){ if(pair[key].opp===r.k) mine.push(pair[key]); });
+      var items=[], hasData=false;
+      mine.forEach(function(p){
+        var t=muTier(p.my,r.k);
+        if(t===null) return;
+        hasData=true;
+        var pre=mine.length>1?esc(p.my)+'：':'';
+        items.push('<span class="mu-pill '+muCls(t)+'">'+pre+muLabel(t)+'</span>');
+      });
+      var cell=hasData?items.join(' '):'<span class="mu-pill even">五分・未収録</span>';
+      html+='<li><div class="opp-top">'+faceImgHTML(r.k)+'<strong class="opp-name">'+esc(r.k)+'</strong>'
+        +'<span class="opp-rec">'+r.w+'–'+r.l+'（'+r.n+'戦）</span><strong class="opp-rate">'+Math.round(r.rate*100)+'%</strong></div>'
+        +'<div class="opp-mu">'+cell+(r.n<5?'<span class="few">参考（少）</span>':'')+'</div></li>';
     });
-    var cell=hasData?items.join(' '):'<span class="mu-pill even">五分・未収録</span>';
-    html+='<li><div class="opp-top">'+faceImgHTML(r.k)+'<strong class="opp-name">'+esc(r.k)+'</strong>'
-      +'<span class="opp-rec">'+r.w+'–'+r.l+'（'+r.n+'戦）</span><strong class="opp-rate">'+Math.round(r.rate*100)+'%</strong></div>'
-      +'<div class="opp-mu">'+cell+(r.n<5?'<span class="few">参考（少）</span>':'')+'</div></li>';
-  });
-  wrap.innerHTML=html+'</ul>';
+    return html+'</ul>';
+  }
+  /* Record tab shows the top 10 by match count; the see-all view (#all) lists every row. */
+  wrap.innerHTML=oppListHTML(rows.slice(0,10));
+  if(allWrap) allWrap.innerHTML=oppListHTML(rows);
+  if(seeBtn) seeBtn.hidden=rows.length<=10;
 }
 function renderMyTable(){
   var wrap=document.getElementById('myTableWrap');
@@ -3301,8 +3316,9 @@ function renderHistory(){
   if(seeBtn) seeBtn.hidden=sorted.length<=10;
 }
 /* ===== See-all view (#all) =====
-   The record tab lists only the latest 10 history rows and the top 10
-   per-character rows; this full-screen view lists everything. It is
+   The record tab lists only the latest 10 history rows, the top 10
+   per-character rows and the top 10 opponent-character rows (by match
+   count); this full-screen view lists everything. It is
    addressed by the #all hash, so the browser back button closes it and
    the on-screen back button does the same. */
 var allViewEl=document.getElementById('allView');
@@ -3339,6 +3355,8 @@ var btnSeeAllHistEl=document.getElementById('btnSeeAllHist');
 if(btnSeeAllHistEl) btnSeeAllHistEl.addEventListener('click',openAllView);
 var btnSeeAllMyEl=document.getElementById('btnSeeAllMy');
 if(btnSeeAllMyEl) btnSeeAllMyEl.addEventListener('click',openAllView);
+var btnSeeAllOppEl=document.getElementById('btnSeeAllOpp');
+if(btnSeeAllOppEl) btnSeeAllOppEl.addEventListener('click',openAllView);
 var btnAllBackEl=document.getElementById('btnAllBack');
 if(btnAllBackEl) btnAllBackEl.addEventListener('click',closeAllView);
 syncAllView();
@@ -4157,7 +4175,7 @@ var HELP_CONTENT={
  'g-ledge-unconfirmed':{t:'未確認',h:'<p>「ぶら下がりへの直撃」の裏が取れなかったもの。推測で断定はしていません。</p>'},
  vip:{t:'VIPボーダー（推定）について',h:'<p>クマメイトツールの管理人が入力した基準値をもとにした推定値 15,037,188（2026年12月4日 07:59 JST時点）に、経過分数×1を加えて算出した推定値です。あくまで推定値であり、管理人の基準値更新で変わります。段位もクマメイト独自定義で、任天堂の公式見解ではありません。最新の値は <a href="https://kumamate.net/vip/" target="_blank" rel="noopener">クマメイトツール</a> で確認してください。</p><p>各段位の必要戦闘力は、現在のVIPボーダー推定値にクマメイトの指数を掛けて算出しています。</p><p><strong>目安の勝ち数について</strong>：帯域別の1勝あたり上昇幅（〜1,000万：約25万／1,000万〜1,350万：約20万／1,350万〜1,470万：約15万／1,470万〜ボーダー：約10万〜16万）から逆算したもので、正確な値ではありません。相手の戦闘力で大きく変わり、負けると戦闘力が下がってVIPは遠のきます。</p>'},
  chart:{t:'グラフについて',h:'<p><strong>粒度</strong>：試合ごと／日別／週別（月曜始まり）／月別。日別・週別・月別は期間ごとに集約：戦闘力＝期間末の値、勝率推移＝期間内の勝率、ベスト更新＝期間末時点の自己ベスト、増減バー＝期間ごとの合計増減。横軸は日別 M/D、週別 M/D〜、月別 YYYY/M。</p><p><strong>戦闘力</strong>：見せ方を切替可能。重ね線＝全キャラを1枚に重ねる（軸は全体（VIP含む）／データに寄せる）。キャラ別＝キャラごとの小グラフ（自前スケール）。増減バー＝粒度が試合ごとのときは同キャラの前戦との差を1試合1本、期間粒度では期間ごとの合計増減を1期間1本で表示し、VIPを跨いだものに印。凡例タップで表示／非表示は全表示共通。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：試合ごとは直近10戦の勝率、期間粒度では期間内の勝率。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。期間粒度では期間末時点の自己ベストを結ぶ。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、期間別、直近フォーム。戦数が少ないものは表示しません。</p><p><strong>期間別</strong>：日別／週別／月別の切り替え。週は月曜始まり。各行は勝率バー・勝敗（試合数）と、その期間の最後に記録された戦闘力。</p>'},
- opp:{t:'相手キャラ別について',h:'<p>勝率の低い順（＝苦手な順）に並んでいます。対戦数が少ない相手は「参考」と表示します。</p><p>「相性」は自分のキャラ×相手キャラの一般論です。相性データ未収録のキャラで対戦した場合は「五分・未収録」と表示します。詳しくはデータタブの「相性」を参照。</p>'},
+ opp:{t:'相手キャラ別について',h:'<p>対戦数の多い順に並んでいます（同数の場合は勝率の低い順）。対戦数が少ない相手は「参考」と表示します。</p><p>「相性」は自分のキャラ×相手キャラの一般論です。相性データ未収録のキャラで対戦した場合は「五分・未収録」と表示します。詳しくはデータタブの「相性」を参照。</p>'},
  pending:{t:'対戦待ちについて',h:'<p>対戦前に自分のキャラと相手のキャラだけを登録しておくリストです。記録シートでキャラを2つ選んで「キャラだけ先に登録（結果はあとで）」を押すと入ります。</p><ul><li>結果はあとから、各カードの戦闘力（任意）と「勝ち／負け」を1タップで登録できます。「画像で結果」からスクショ読み取りで勝敗と戦闘力を入れることもできます（読み取ったキャラで上書きはしません）</li><li>結果を入れるまでは対戦待ちは戦績・勝率・グラフ・VIP計算に含まれません</li><li>キャラ変更は「キャラ変更」から、やめる場合は「削除」からできます。複数登録でき、古い順に並びます</li><li>対戦待ちも記録と同じ端末のブラウザ内に保存されます</li></ul>'},
  hist:{t:'対戦歴について',h:'<p>行をタップすると編集・削除できます。新しい順に表示しています。</p>'},
  data:{t:'データ管理について',h:'<p>戦績はこの端末のブラウザ内（ローカルストレージ）にだけ保存されます。開くブラウザや開き方が違うと別の保存場所になるため、空っぽに見えることがあります。</p><p>「JSONで書き出す」でバックアップが取れます。共有シートが開いたらファイルに保存してください。開かない場合はJSONテキストが表示されるので、コピーして控えられます。復元・引っ越しは「JSONを読み込む」（ファイルから）か「テキストで読み込む」（貼り付けから）でできます（読み込むと今の記録は置き換わります）。全データを削除すると記録は元に戻せません。</p><p>「画像から登録」は、リザルト画面などのスクショを端末内で読み取り、読み取れた相手キャラ・勝敗・戦闘力を記録フォームに入力します。画像が外部に送信されることはありません。内容を確認してから勝ち／負けを押してください。</p><p>読み取った戦闘力は、そのキャラの前回記録と比べて1,000,000を超えて離れている場合は誤読として入力しません。候補が複数ある場合は前回に最も近い値を入れます。手入力の戦闘力にはこのチェックはかかりません。</p>'},
