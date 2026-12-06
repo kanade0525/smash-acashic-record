@@ -185,6 +185,10 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .easy-preview{font-size:14px;font-weight:900;margin:7px 0 0;font-variant-numeric:tabular-nums;line-height:1.45;color:var(--accent)}
 .easy-preview[hidden]{display:none}
 .easy-preview small{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
+.gsp-suffix{align-self:center;font-size:18px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gsp-suffix[hidden]{display:none}
+.sheet-foot .gsp-suffix{font-size:16px}
+.gsp-row.easy-on .gsp-input{flex:none;width:calc(6.5ch + 26px)}
 .wl-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .wl-btn{min-height:76px;border:0;border-radius:6px;font-family:inherit;font-size:24px;font-weight:900;cursor:pointer;color:#fff}
 .wl-btn.win{background:var(--win)}
@@ -1360,6 +1364,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="gsp-row">
 <label for="gspInput">戦闘力（任意）</label>
 <input class="gsp-input" id="gspInput" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="">
+<span class="gsp-suffix" id="gspSuffix" hidden>,000</span>
 </div>
 <div class="easy-row">
 <span class="easy-lbl" id="easyLbl">簡単入力<span class="easy-sub">千単位で入力・下3桁は0</span></span>
@@ -2033,6 +2038,21 @@ function paintEasyPreview(previewEl, el){
   }
   previewEl.hidden=false;
 }
+/* Visual state of a 簡単入力 field: with the mode ON and a hand-typed
+   (thousands) value, the box shrinks to fit the thousands digits and a
+   static ",000" suffix sits right after it, outside the box, so the
+   full GSP reads at a glance — box "8,604" + ",000" = 8,604,000.
+   An OCR-filled full value (data-full) keeps the full-width box and
+   no suffix: its digits are the real ones. Mode OFF: full width, no
+   suffix. */
+function syncEasyFieldVisual(el){
+  if(!el) return;
+  var on=!!(easyGsp&&!isFullGspInput(el));
+  var row=el.closest?el.closest('.gsp-row'):null;
+  if(row) row.classList.toggle('easy-on',on);
+  var sib=el.nextElementSibling;
+  if(sib&&sib.classList&&sib.classList.contains('gsp-suffix')) sib.hidden=!on;
+}
 function syncEasyToggle(){
   var t=document.getElementById('easyToggle'); if(!t) return;
   t.setAttribute('aria-checked', easyGsp?'true':'false');
@@ -2043,6 +2063,7 @@ function setEasyGsp(on){
   try{ localStorage.setItem(EASY_GSP_KEY, easyGsp?'1':'0'); }catch(e){}
   syncEasyToggle();
   if(typeof updateGspDiff==='function'){ try{ updateGspDiff(); }catch(e){} }
+  var pgs=document.querySelectorAll('.pending-gsp'); for(var pi=0;pi<pgs.length;pi++) syncEasyFieldVisual(pgs[pi]);
   if(typeof updateEditGspDiff==='function'){ try{ updateEditGspDiff(); }catch(e){} }
 }
 /* Signed GSP difference: +1,234 / -1,234 / ±0 */
@@ -2129,6 +2150,7 @@ bindGspInput(document.getElementById('editGsp'));
 function updateGspDiff(){
   paintGspDiff(document.getElementById('gspDiff'), effectiveGspValue(gspInput), prevGspFor(store.myChar,null));
   paintEasyPreview(document.getElementById('gspEasyPreview'), gspInput);
+  syncEasyFieldVisual(gspInput);
   updateGspPlaceholder();
 }
 gspInput.addEventListener('input',updateGspDiff);
@@ -2392,16 +2414,17 @@ function renderPending(){
     var pendingPrev=prevGspFor(p.my,null);
     var pendingPh=(pendingPrev===null||pendingPrev===undefined)?'':fmtGsp(pendingPrev);
     card.innerHTML='<div class="pending-main">'+histCharHTML(p.my)+'<span class="hist-vs">vs</span>'+histCharHTML(p.opp)+'<span class="pending-time">'+when+' 登録</span></div>'
-      +'<div class="gsp-row"><label>戦闘力（任意）</label><input class="gsp-input pending-gsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="'+pendingPh+'"></div>'
+      +'<div class="gsp-row"><label>戦闘力（任意）</label><input class="gsp-input pending-gsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="'+pendingPh+'"><span class="gsp-suffix pending-suffix" hidden>,000</span></div>'
       +'<p class="easy-preview pending-easy" hidden></p>'
       +'<p class="gsp-diff-line pending-diff" hidden></p>'
       +'<div class="wl-row"><button class="wl-btn win pending-win" type="button">勝ち</button><button class="wl-btn lose pending-lose" type="button">負け</button></div>'
       +'<div class="pending-actions"><button class="btn pending-ocr" type="button">画像で結果</button><button class="btn pending-edit" type="button">キャラ変更</button><button class="btn danger pending-del" type="button">削除</button></div>';
     var inp=card.querySelector('.pending-gsp');
     bindGspInput(inp);
+    syncEasyFieldVisual(inp);
     var diffEl=card.querySelector('.pending-diff');
     var easyEl=card.querySelector('.pending-easy');
-    inp.addEventListener('input',function(){ paintEasyPreview(easyEl, inp); paintGspDiff(diffEl, effectiveGspValue(inp), prevGspFor(p.my,null)); });
+    inp.addEventListener('input',function(){ syncEasyFieldVisual(inp); paintEasyPreview(easyEl, inp); paintGspDiff(diffEl, effectiveGspValue(inp), prevGspFor(p.my,null)); });
     card.querySelector('.pending-win').addEventListener('click',function(){ completePending(p.id,'W'); });
     card.querySelector('.pending-lose').addEventListener('click',function(){ completePending(p.id,'L'); });
     card.querySelector('.pending-del').addEventListener('click',function(){
@@ -3544,6 +3567,7 @@ function applyOcrToSheet(myName,oppName,res,g,extraCands){
           if(tpicked.value!==null){ inp.value=fmtGsp(tpicked.value); setFullGspInput(inp,true); }
           else if(tpicked.status==='rejected'){ inp.value=''; setFullGspInput(inp,false); }
           paintEasyPreview(card.querySelector('.pending-easy'), inp);
+          syncEasyFieldVisual(inp);
           paintGspDiff(card.querySelector('.pending-diff'), effectiveGspValue(inp), prevGspFor(tp.my,null));
         }
         var pbw=card.querySelector('.pending-win'), pbl=card.querySelector('.pending-lose');
