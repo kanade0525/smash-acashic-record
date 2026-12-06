@@ -318,6 +318,13 @@ table.mu tr:last-child td{border-bottom:0}
 .edit-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .edit-actions .btn{flex:1}
 .none-msg{color:var(--muted);font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;text-align:center}
+.see-all-btn{width:100%;margin-top:10px}
+.all-view{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.all-view[hidden]{display:none}
+.all-view-inner{max-width:880px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+.all-view-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;background:var(--bg);padding:12px 0 10px;border-bottom:2px solid var(--ink)}
+.all-view-head .btn{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.all-view-title{font-size:17px;font-weight:900}
 /* ===== My characters (hero) ===== */
 .my-hero{margin-top:14px}
 .my-hero>h2{font-size:19px}
@@ -726,6 +733,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <section class="trk-sec my-hero" id="mySec" aria-label="自分のキャラ別成績">
 <h2>自分のキャラ別</h2>
 <div id="myTableWrap" style="margin-top:10px"></div>
+<button class="btn see-all-btn" type="button" id="btnSeeAllMy" hidden>すべて見る</button>
 </section>
 
 <section class="trk-sec" aria-label="VIPボーダー">
@@ -798,6 +806,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <h2>対戦歴<button class="help-btn" type="button" data-help="hist" aria-label="対戦歴の説明">?</button></h2>
 <div class="fb-card" id="fbCard" role="status"><div class="fb-main" id="fbMain"></div><div class="fb-sub" id="fbSub"></div><div class="fb-tip" id="fbTip" hidden><span class="fb-tip-label">次の一手</span><span id="fbTipText"></span></div></div>
 <div id="histWrap"></div>
+<button class="btn see-all-btn" type="button" id="btnSeeAllHist" hidden>すべて見る</button>
 <div class="edit-box" id="editBox" hidden>
 <h3>記録を編集</h3>
 <input class="search" id="editSearch" type="search" placeholder="キャラ名で絞り込み（例：デデデ、リンク、ホムラ）" aria-label="キャラ名で絞り込み">
@@ -1404,6 +1413,19 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <button class="btn dark wide" type="button" id="ocrToForm" hidden>記録フォームを開く</button>
 <button class="btn" type="button" id="ocrRetry">別の画像を選ぶ</button>
 <button class="btn" type="button" id="ocrCancel">やめる</button>
+</div>
+</div>
+<div class="all-view" id="allView" hidden role="dialog" aria-modal="true" aria-label="すべての記録">
+<div class="all-view-inner">
+<div class="all-view-head"><button class="btn" type="button" id="btnAllBack"><span class="ms-ico" aria-hidden="true">arrow_back</span>戻る</button><span class="all-view-title">すべての記録</span></div>
+<section class="trk-sec" aria-label="自分のキャラ別（全件）">
+<h2>自分のキャラ別</h2>
+<div id="allMyWrap" style="margin-top:10px"></div>
+</section>
+<section class="trk-sec" aria-label="対戦歴（全件）">
+<h2>対戦歴</h2>
+<div id="allHistWrap"></div>
+</section>
 </div>
 </div>
 <div class="help-backdrop" id="helpBackdrop" hidden></div>
@@ -3186,6 +3208,8 @@ function renderOppTable(){
 }
 function renderMyTable(){
   var wrap=document.getElementById('myTableWrap');
+  var allWrap=document.getElementById('allMyWrap');
+  var seeBtn=document.getElementById('btnSeeAllMy');
   var agg={};
   var sorted=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
   sorted.forEach(function(m){
@@ -3195,7 +3219,7 @@ function renderMyTable(){
     if(m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='') agg[k].gsp=Number(m.gsp);
   });
   var rows=Object.keys(agg).map(function(k){ var a=agg[k]; return {k:k,w:a.w,l:a.l,n:a.w+a.l,rate:a.w/(a.w+a.l),gsp:a.gsp}; });
-  if(!rows.length){ wrap.innerHTML='<p class="none-msg">まだ記録がありません。</p>'; return; }
+  if(!rows.length){ var nm='<p class="none-msg">まだ記録がありません。</p>'; wrap.innerHTML=nm; if(allWrap)allWrap.innerHTML=nm; if(seeBtn)seeBtn.hidden=true; return; }
   rows.sort(function(a,b){
     if(a.gsp!==null&&b.gsp!==null) return b.gsp-a.gsp || b.n-a.n;
     if(a.gsp!==null) return -1;
@@ -3203,20 +3227,28 @@ function renderMyTable(){
     return b.n-a.n;
   });
   var rankMap2=strongestRankMap();
-  var html='<table class="mu my-table"><thead><tr><th>キャラ</th><th class="num">最新戦闘力</th><th class="num">勝–敗</th><th class="num">勝率</th></tr></thead><tbody>';
-  rows.forEach(function(r){
-    var rank=rankMap2[r.k];
-    html+='<tr'+(rank?' class="'+rankClassName(rank)+'"':'')+'><td><span class="char-cell">'+faceImgHTML(r.k)+medalHTML(rank)+'<strong>'+esc(r.k)+'</strong></span></td>'
-      +'<td class="num">'+(r.gsp!==null?'<span class="my-gsp">'+fmtGsp(r.gsp)+'</span>':'<span class="my-gsp-none">—</span>')+'</td>'
-      +'<td class="num">'+r.w+'–'+r.l+'（'+r.n+'戦）</td><td class="num"><strong>'+Math.round(r.rate*100)+'%</strong></td></tr>';
-  });
-  wrap.innerHTML=html+'</tbody></table>';
+  function myTableHTML(list){
+    var html='<table class="mu my-table"><thead><tr><th>キャラ</th><th class="num">最新戦闘力</th><th class="num">勝–敗</th><th class="num">勝率</th></tr></thead><tbody>';
+    list.forEach(function(r){
+      var rank=rankMap2[r.k];
+      html+='<tr'+(rank?' class="'+rankClassName(rank)+'"':'')+'><td><span class="char-cell">'+faceImgHTML(r.k)+medalHTML(rank)+'<strong>'+esc(r.k)+'</strong></span></td>'
+        +'<td class="num">'+(r.gsp!==null?'<span class="my-gsp">'+fmtGsp(r.gsp)+'</span>':'<span class="my-gsp-none">—</span>')+'</td>'
+        +'<td class="num">'+r.w+'–'+r.l+'（'+r.n+'戦）</td><td class="num"><strong>'+Math.round(r.rate*100)+'%</strong></td></tr>';
+    });
+    return html+'</tbody></table>';
+  }
+  /* Record tab shows the top 10 rows only; the see-all view (#all) lists every row. */
+  wrap.innerHTML=myTableHTML(rows.slice(0,10));
+  if(allWrap) allWrap.innerHTML=myTableHTML(rows);
+  if(seeBtn) seeBtn.hidden=rows.length<=10;
 }
 var editId=null, editRes='W';
 var editBox=document.getElementById('editBox');
 function renderHistory(){
   var wrap=document.getElementById('histWrap');
-  if(!store.matches.length){ wrap.innerHTML='<p class="none-msg">まだ記録がありません。</p>'; return; }
+  var allWrap=document.getElementById('allHistWrap');
+  var seeBtn=document.getElementById('btnSeeAllHist');
+  if(!store.matches.length){ var nm='<p class="none-msg">まだ記録がありません。</p>'; wrap.innerHTML=nm; if(allWrap)allWrap.innerHTML=nm; if(seeBtn)seeBtn.hidden=true; return; }
   /* Per-match GSP diff vs the same character's previous GSP-bearing
      record (chronological chain). First record per character: no diff. */
   var diffMap={};
@@ -3226,9 +3258,10 @@ function renderHistory(){
     if(lastGspByChar[m.my]!==undefined) diffMap[m.id]=Number(m.gsp)-lastGspByChar[m.my];
     lastGspByChar[m.my]=Number(m.gsp);
   });
-  var ul=document.createElement('ul'); ul.className='hist';
   var sorted=store.matches.slice().sort(function(a,b){return b.ts-a.ts || b.id-a.id;});
-  sorted.forEach(function(m){
+  function buildHistList(list,onPick){
+  var ul=document.createElement('ul'); ul.className='hist';
+  list.forEach(function(m){
     var li=document.createElement('li');
     if(m.id===freshId) li.className='fresh';
     var d=new Date(m.ts);
@@ -3257,11 +3290,58 @@ function renderHistory(){
       +gspHtml
       +'</div>'
       +(muTag?'<div class="hist-tagrow">'+muTag+'</div>':'');
-    li.addEventListener('click',function(){ openEdit(m.id); });
+    li.addEventListener('click',function(){ onPick(m.id); });
     ul.appendChild(li);
   });
-  wrap.innerHTML=''; wrap.appendChild(ul);
+  return ul;
+  }
+  /* Record tab shows the latest 10 only; the see-all view (#all) lists all. */
+  wrap.innerHTML=''; wrap.appendChild(buildHistList(sorted.slice(0,10),function(id){ openEdit(id); }));
+  if(allWrap){ allWrap.innerHTML=''; allWrap.appendChild(buildHistList(sorted,function(id){ pickFromAllView(id); })); }
+  if(seeBtn) seeBtn.hidden=sorted.length<=10;
 }
+/* ===== See-all view (#all) =====
+   The record tab lists only the latest 10 history rows and the top 10
+   per-character rows; this full-screen view lists everything. It is
+   addressed by the #all hash, so the browser back button closes it and
+   the on-screen back button does the same. */
+var allViewEl=document.getElementById('allView');
+var allViewShown=false, allViewPushed=false;
+function showAllView(){
+  if(allViewShown||!allViewEl) return; allViewShown=true;
+  allViewEl.hidden=false; allViewEl.scrollTop=0;
+  lockScroll();
+}
+function hideAllView(){
+  if(!allViewShown) return; allViewShown=false;
+  if(allViewEl) allViewEl.hidden=true;
+  unlockScroll();
+}
+function syncAllView(){ if(location.hash==='#all') showAllView(); else hideAllView(); }
+window.addEventListener('hashchange',syncAllView);
+function openAllView(){
+  if(location.hash==='#all'){ showAllView(); return; }
+  allViewPushed=true;
+  location.hash='all';
+}
+function closeAllView(){
+  hideAllView();
+  if(location.hash!=='#all') return;
+  if(allViewPushed){ allViewPushed=false; history.back(); }
+  else{ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){ location.hash=''; } }
+}
+function pickFromAllView(id){
+  closeAllView();
+  if(secControllers.histSec) secControllers.histSec(false);
+  openEdit(id);
+}
+var btnSeeAllHistEl=document.getElementById('btnSeeAllHist');
+if(btnSeeAllHistEl) btnSeeAllHistEl.addEventListener('click',openAllView);
+var btnSeeAllMyEl=document.getElementById('btnSeeAllMy');
+if(btnSeeAllMyEl) btnSeeAllMyEl.addEventListener('click',openAllView);
+var btnAllBackEl=document.getElementById('btnAllBack');
+if(btnAllBackEl) btnAllBackEl.addEventListener('click',closeAllView);
+syncAllView();
 var editMyVal='', editOppVal='';
 function renderEditPickers(){
   document.getElementById('editMyName').textContent=editMyVal||'未選択';
