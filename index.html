@@ -171,6 +171,20 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .gsp-row{display:flex;gap:8px;align-items:stretch;margin-top:14px}
 .gsp-row label{font-size:12.5px;font-weight:800;color:var(--muted);align-self:center;white-space:nowrap}
 .gsp-input{flex:1;min-height:52px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:18px;font-weight:800;font-family:inherit;padding:0 12px;min-width:0}
+.easy-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.easy-lbl{font-size:13px;font-weight:900;line-height:1.3}
+.easy-lbl .easy-sub{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+.easy-switch{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:3px 10px 3px 4px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;flex-shrink:0}
+.easy-switch .easy-track{position:relative;width:38px;height:22px;border-radius:999px;background:var(--line);flex-shrink:0;transition:background .15s ease}
+.easy-switch .easy-knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .15s ease}
+.easy-switch[aria-checked="true"]{color:var(--ink);border-color:var(--ink)}
+.easy-switch[aria-checked="true"] .easy-track{background:var(--accent)}
+.easy-switch[aria-checked="true"] .easy-knob{left:18px}
+.easy-switch:active{opacity:.7}
+@media(prefers-reduced-motion:reduce){.easy-switch .easy-track,.easy-switch .easy-knob{transition:none}}
+.easy-preview{font-size:14px;font-weight:900;margin:7px 0 0;font-variant-numeric:tabular-nums;line-height:1.45;color:var(--accent)}
+.easy-preview[hidden]{display:none}
+.easy-preview small{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
 .wl-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .wl-btn{min-height:76px;border:0;border-radius:6px;font-family:inherit;font-size:24px;font-weight:900;cursor:pointer;color:#fff}
 .wl-btn.win{background:var(--win)}
@@ -793,6 +807,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="seg"><button type="button" id="editWin">勝ち</button><button type="button" id="editLose">負け</button></div>
 <label for="editGsp">戦闘力（任意）</label>
 <input id="editGsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="">
+<p class="easy-preview" id="editEasyPreview" hidden></p>
 <p class="gsp-diff-line" id="editGspDiff" hidden></p>
 <label for="editDate">日時</label>
 <input id="editDate" type="datetime-local">
@@ -1346,6 +1361,11 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <label for="gspInput">戦闘力（任意）</label>
 <input class="gsp-input" id="gspInput" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="">
 </div>
+<div class="easy-row">
+<span class="easy-lbl" id="easyLbl">簡単入力<span class="easy-sub">千単位で入力・下3桁は0</span></span>
+<button type="button" class="easy-switch" id="easyToggle" role="switch" aria-checked="false" aria-labelledby="easyLbl"><span class="easy-track" aria-hidden="true"><span class="easy-knob"></span></span><span id="easyState">OFF</span></button>
+</div>
+<p class="easy-preview" id="gspEasyPreview" hidden></p>
 <p class="gsp-diff-line" id="gspDiff" hidden></p>
 <div class="wl-row">
 <button class="wl-btn win" id="btnWin" type="button" disabled>勝ち</button>
@@ -1455,7 +1475,12 @@ function updateGspPlaceholder(){
   var gi=document.getElementById('gspInput'); if(!gi) return;
   var prev=null;
   try{ if(typeof store!=='undefined'&&store&&store.myChar) prev=prevGspFor(store.myChar,null); }catch(e){ prev=null; }
-  gi.placeholder=(prev===null||prev===undefined||prev==='')?'':fmtGsp(prev);
+  if(prev===null||prev===undefined||prev===''){ gi.placeholder=''; return; }
+  /* 簡単入力ON: the field takes thousands, so the hint shows the
+     previous GSP in thousands too (8,604,374 → "8,604"). An OCR-filled
+     full value keeps the full-digit hint. */
+  var eg=false; try{ eg=(typeof easyGsp!=='undefined'&&easyGsp&&!isFullGspInput(gi)); }catch(e){ eg=false; }
+  gi.placeholder=eg?fmtGsp(Math.floor(Number(prev)/1000)):fmtGsp(prev);
 }
 function resetSheetScroll(){
   var sb=document.getElementById('sheetBody'); if(!sb) return;
@@ -1464,7 +1489,7 @@ function resetSheetScroll(){
   if(window.requestAnimationFrame){ window.requestAnimationFrame(function(){ var b=document.getElementById('sheetBody'); if(b) b.scrollTop=0; }); }
 }
 function openSheet(keepGsp){
-  if(!keepGsp){ var gi=document.getElementById('gspInput'); if(gi) gi.value=''; }
+  if(!keepGsp){ var gi=document.getElementById('gspInput'); if(gi){ gi.value=''; setFullGspInput(gi,false); } }
   quickSheet.hidden=false; sheetBackdrop.hidden=false; lockScroll(); adjustSheetForKeyboard(); resetSheetScroll(); updateGspPlaceholder(); updateGspDiff();
 }
 function closeSheet(){ if(quickSheet.hidden)return; quickSheet.hidden=true; sheetBackdrop.hidden=true; quickSheet.style.bottom=''; var bw=document.getElementById('btnWin'),bl=document.getElementById('btnLose'); if(bw)bw.classList.remove('suggest'); if(bl)bl.classList.remove('suggest'); var sn=document.getElementById('sheetOcrNote'); if(sn)sn.hidden=true; unlockScroll(); }
@@ -1853,7 +1878,7 @@ function makeTile(name, selected, onPick){
     var img=document.createElement('img');
     img.alt=''; img.loading='lazy'; img.decoding='async';
     img.addEventListener('error',function(){ img.remove(); ini.style.display=''; });
-    img.src=((window.FIGHTER_ICON_DATA&&window.FIGHTER_ICON_DATA[meta.s])||('assets/fighters/'+meta.s+'.webp'));
+    img.src='assets/fighters/'+meta.s+'.webp';
     tw.appendChild(img);
   }
   var miiT=miiInfo(name);
@@ -1914,6 +1939,52 @@ function migrateMergedChars(s){
 if(migrateMergedChars(store)) save();
 function fmtGsp(n){ return (n===null||n===undefined||n==='') ? '' : Number(n).toLocaleString('ja-JP'); }
 function parseGspValue(str){ if(str===null||str===undefined) return null; var digits=String(str).replace(/[^0-9]/g,''); if(digits==='') return null; return Number(digits); }
+/* ===== Easy GSP input （簡単入力） =====
+   When ON, a value typed into a GSP field is read in thousands: the
+   lower three digits are zero-filled, so typing 8604 records
+   8,604,000. The setting is a UI preference kept in its own
+   localStorage key, so JSON import / data wipe never lose it.
+   Values that already ARE full GSP numbers — an OCR read filled into
+   the field, or the stored value shown when editing a record — are
+   flagged with data-full="1" on the input and are used as-is, never
+   multiplied. Any manual typing (an 'input' event) clears the flag,
+   so a number the user types after an OCR fill is read in thousands
+   again. With the mode OFF everything is the plain full value. */
+var EASY_GSP_KEY='smash-sdi-list-easy-gsp-v1';
+var easyGsp=false;
+try{ easyGsp=localStorage.getItem(EASY_GSP_KEY)==='1'; }catch(e){}
+function isFullGspInput(el){ return !!(el&&el.dataset&&el.dataset.full==='1'); }
+function setFullGspInput(el,on){ if(!el) return; try{ if(on) el.dataset.full='1'; else delete el.dataset.full; }catch(e){} }
+function effectiveGspValue(el){
+  if(!el) return null;
+  var raw=parseGspValue(el.value);
+  if(raw===null) return null;
+  if(!easyGsp||isFullGspInput(el)) return raw;
+  return raw*1000;
+}
+function paintEasyPreview(previewEl, el){
+  if(!previewEl) return;
+  var raw=el?parseGspValue(el.value):null;
+  if(!easyGsp||raw===null){ previewEl.hidden=true; previewEl.textContent=''; return; }
+  if(isFullGspInput(el)){
+    previewEl.innerHTML='→ '+esc(fmtGsp(raw))+' で記録<small>読み取り値（フル桁）のため、そのまま使います</small>';
+  } else {
+    previewEl.innerHTML='→ '+esc(fmtGsp(raw*1000))+' で記録<small>簡単入力：下3桁は0になります</small>';
+  }
+  previewEl.hidden=false;
+}
+function syncEasyToggle(){
+  var t=document.getElementById('easyToggle'); if(!t) return;
+  t.setAttribute('aria-checked', easyGsp?'true':'false');
+  var s=document.getElementById('easyState'); if(s) s.textContent=easyGsp?'ON':'OFF';
+}
+function setEasyGsp(on){
+  easyGsp=!!on;
+  try{ localStorage.setItem(EASY_GSP_KEY, easyGsp?'1':'0'); }catch(e){}
+  syncEasyToggle();
+  if(typeof updateGspDiff==='function'){ try{ updateGspDiff(); }catch(e){} }
+  if(typeof updateEditGspDiff==='function'){ try{ updateEditGspDiff(); }catch(e){} }
+}
 /* Signed GSP difference: +1,234 / -1,234 / ±0 */
 function fmtDiff(n){ n=Number(n); if(!isFinite(n)) return ''; return (n>0?'+':n<0?'-':'±')+fmtGsp(Math.abs(n)); }
 /* Latest recorded GSP for a character, optionally ignoring one match
@@ -1976,7 +2047,7 @@ function ensureInputVisible(el){
 }
 function bindGspInput(el){
   if(!el) return;
-  el.addEventListener('input',function(){ formatGspInputEl(el); });
+  el.addEventListener('input',function(){ setFullGspInput(el,false); formatGspInputEl(el); });
   el.addEventListener('focus',function(){ formatGspInputEl(el); ensureInputVisible(el); });
   el.addEventListener('blur',function(){ formatGspInputEl(el); });
 }
@@ -1996,10 +2067,14 @@ bindGspInput(document.getElementById('editGsp'));
    pickers re-render (own character changed), when the sheet opens, and
    after OCR fills the field (applyOcrToSheet ends in renderPickers). */
 function updateGspDiff(){
-  paintGspDiff(document.getElementById('gspDiff'), parseGspValue(gspInput.value), prevGspFor(store.myChar,null));
+  paintGspDiff(document.getElementById('gspDiff'), effectiveGspValue(gspInput), prevGspFor(store.myChar,null));
+  paintEasyPreview(document.getElementById('gspEasyPreview'), gspInput);
   updateGspPlaceholder();
 }
 gspInput.addEventListener('input',updateGspDiff);
+syncEasyToggle();
+var easyToggleEl=document.getElementById('easyToggle');
+if(easyToggleEl) easyToggleEl.addEventListener('click',function(){ setEasyGsp(!easyGsp); });
 var btnWin=document.getElementById('btnWin'), btnLose=document.getElementById('btnLose');
 var wlHint=document.getElementById('wlHint');
 /* Post-match tips: one short line shown in the feedback card after a record.
@@ -2195,7 +2270,7 @@ if(!store.myChar) myCharGridWrap.hidden=false;
 function record(res){
   if(!selOpp) return;
   if(!store.myChar){ myCharGridWrap.hidden=false; var sb=document.getElementById('sheetBody'); if(sb) sb.scrollTo({top:0,behavior:'smooth'}); else quickSheet.scrollTo({top:0,behavior:'smooth'}); return; }
-  var m={ id:Date.now(), ts:Date.now(), my:store.myChar, opp:selOpp, res:res, gsp: parseGspValue(gspInput.value) };
+  var m={ id:Date.now(), ts:Date.now(), my:store.myChar, opp:selOpp, res:res, gsp: effectiveGspValue(gspInput) };
   /* If the sheet was opened from a pending entry, this result completes
      that entry: it leaves the pending list and becomes a normal match
      (using the sheet's current characters, so edits made here count). */
@@ -2258,13 +2333,15 @@ function renderPending(){
     var pendingPh=(pendingPrev===null||pendingPrev===undefined)?'':fmtGsp(pendingPrev);
     card.innerHTML='<div class="pending-main">'+histCharHTML(p.my)+'<span class="hist-vs">vs</span>'+histCharHTML(p.opp)+'<span class="pending-time">'+when+' 登録</span></div>'
       +'<div class="gsp-row"><label>戦闘力（任意）</label><input class="gsp-input pending-gsp" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="'+pendingPh+'"></div>'
+      +'<p class="easy-preview pending-easy" hidden></p>'
       +'<p class="gsp-diff-line pending-diff" hidden></p>'
       +'<div class="wl-row"><button class="wl-btn win pending-win" type="button">勝ち</button><button class="wl-btn lose pending-lose" type="button">負け</button></div>'
       +'<div class="pending-actions"><button class="btn pending-ocr" type="button">画像で結果</button><button class="btn pending-edit" type="button">キャラ変更</button><button class="btn danger pending-del" type="button">削除</button></div>';
     var inp=card.querySelector('.pending-gsp');
     bindGspInput(inp);
     var diffEl=card.querySelector('.pending-diff');
-    inp.addEventListener('input',function(){ paintGspDiff(diffEl, parseGspValue(inp.value), prevGspFor(p.my,null)); });
+    var easyEl=card.querySelector('.pending-easy');
+    inp.addEventListener('input',function(){ paintEasyPreview(easyEl, inp); paintGspDiff(diffEl, effectiveGspValue(inp), prevGspFor(p.my,null)); });
     card.querySelector('.pending-win').addEventListener('click',function(){ completePending(p.id,'W'); });
     card.querySelector('.pending-lose').addEventListener('click',function(){ completePending(p.id,'L'); });
     card.querySelector('.pending-del').addEventListener('click',function(){
@@ -2287,7 +2364,7 @@ function completePending(id,res){
   var p=findPending(id); if(!p) return;
   var card=document.querySelector('.pending-card[data-pid="'+id+'"]');
   var gspVal=null;
-  if(card){ var inp=card.querySelector('.pending-gsp'); if(inp) gspVal=parseGspValue(inp.value); }
+  if(card){ var inp=card.querySelector('.pending-gsp'); if(inp) gspVal=effectiveGspValue(inp); }
   var m={ id:Date.now(), ts:Date.now(), my:p.my, opp:p.opp, res:res, gsp:gspVal };
   lastPendingRestore=p;
   store.pending=pendingList().filter(function(x){return x.id!==id;});
@@ -2329,7 +2406,7 @@ document.getElementById('btnSavePending').addEventListener('click',function(){
     return;
   }
   addPending(store.myChar,selOpp);
-  gspInput.value='';
+  gspInput.value=''; setFullGspInput(gspInput,false);
   closeSheet(); resetSheetMode(); renderAll();
   setTab('record');
   if(secControllers.pendingSec) secControllers.pendingSec(false);
@@ -3120,7 +3197,7 @@ document.getElementById('editOppChange').addEventListener('click',function(){ va
 document.getElementById('editSearch').addEventListener('input',function(){ filterTiles(editBox, this.value||''); });
 /* Edit box: same "前回比" line as the record sheet, comparing against
    the edited character's other records (the edited match excluded). */
-function updateEditGspDiff(){ var prevE=prevGspFor(editMyVal, editId); paintGspDiff(document.getElementById('editGspDiff'), parseGspValue(document.getElementById('editGsp').value), prevE); var eg=document.getElementById('editGsp'); if(eg) eg.placeholder=(prevE===null||prevE===undefined)?'':fmtGsp(prevE); }
+function updateEditGspDiff(){ var egEl=document.getElementById('editGsp'); var prevE=prevGspFor(editMyVal, editId); paintGspDiff(document.getElementById('editGspDiff'), effectiveGspValue(egEl), prevE); paintEasyPreview(document.getElementById('editEasyPreview'), egEl); if(egEl) egEl.placeholder=(prevE===null||prevE===undefined)?'':fmtGsp(prevE); }
 document.getElementById('editGsp').addEventListener('input',updateEditGspDiff);
 function paintSeg(){
   document.getElementById('editWin').className = editRes==='W'?'sel-w':'';
@@ -3135,7 +3212,13 @@ function openEdit(id){
   document.getElementById('editOppGridWrap').hidden=true;
   document.getElementById('editSearch').value='';
   renderEditPickers();
-  document.getElementById('editGsp').value = (m.gsp===null||m.gsp===undefined)?'':fmtGsp(m.gsp);
+  var egOpen=document.getElementById('editGsp');
+  egOpen.value = (m.gsp===null||m.gsp===undefined)?'':fmtGsp(m.gsp);
+  /* The stored value is a full GSP number: flag it so 簡単入力 never
+     multiplies it — saving without touching the field keeps the exact
+     value. Typing a new number clears the flag (see bindGspInput) and
+     the new value is then read in thousands like the record sheet. */
+  setFullGspInput(egOpen, !(m.gsp===null||m.gsp===undefined));
   updateEditGspDiff();
   var d=new Date(m.ts - new Date().getTimezoneOffset()*60000);
   document.getElementById('editDate').value=d.toISOString().slice(0,16);
@@ -3153,7 +3236,7 @@ document.getElementById('editSave').addEventListener('click',function(){
   m.opp=editOppVal;
   delete m.oppName;
   m.res=editRes;
-  m.gsp = parseGspValue(document.getElementById('editGsp').value);
+  m.gsp = effectiveGspValue(document.getElementById('editGsp'));
   var dv=document.getElementById('editDate').value;
   if(dv) m.ts=new Date(dv).getTime();
   save(); editBox.hidden=true; editId=null; renderAll();
@@ -3398,9 +3481,10 @@ function applyOcrToSheet(myName,oppName,res,g,extraCands){
       if(card){
         var inp=card.querySelector('.pending-gsp');
         if(inp){
-          if(tpicked.value!==null) inp.value=fmtGsp(tpicked.value);
-          else if(tpicked.status==='rejected') inp.value='';
-          paintGspDiff(card.querySelector('.pending-diff'), parseGspValue(inp.value), prevGspFor(tp.my,null));
+          if(tpicked.value!==null){ inp.value=fmtGsp(tpicked.value); setFullGspInput(inp,true); }
+          else if(tpicked.status==='rejected'){ inp.value=''; setFullGspInput(inp,false); }
+          paintEasyPreview(card.querySelector('.pending-easy'), inp);
+          paintGspDiff(card.querySelector('.pending-diff'), effectiveGspValue(inp), prevGspFor(tp.my,null));
         }
         var pbw=card.querySelector('.pending-win'), pbl=card.querySelector('.pending-lose');
         if(pbw) pbw.classList.toggle('suggest',res==='W');
@@ -3426,8 +3510,8 @@ function applyOcrToSheet(myName,oppName,res,g,extraCands){
   var picked=ocrPickGsp(cands,ocrPrevGspFor(myName||store.myChar||''));
   if(myName && FIGHTERS.indexOf(myName)!==-1 && myName!==store.myChar){ store.myChar=myName; save(); }
   if(oppName && FIGHTERS.indexOf(oppName)!==-1) selOpp=oppName;
-  if(picked.value!==null) gspInput.value=fmtGsp(picked.value);
-  else if(picked.status==='rejected') gspInput.value='';
+  if(picked.value!==null){ gspInput.value=fmtGsp(picked.value); setFullGspInput(gspInput,true); }
+  else if(picked.status==='rejected'){ gspInput.value=''; setFullGspInput(gspInput,false); }
   renderPickers();
   btnWin.classList.toggle('suggest',res==='W');
   btnLose.classList.toggle('suggest',res==='L');
@@ -3999,7 +4083,7 @@ document.querySelectorAll('.card').forEach(function(card){
   var faces=document.createElement('div'); faces.className='card-faces';
   slugs.forEach(function(s){
     var img=document.createElement('img');
-    img.src=((window.FIGHTER_ICON_DATA&&window.FIGHTER_ICON_DATA[s])||('assets/fighters/'+s+'.webp')); img.alt=''; img.loading='lazy'; img.decoding='async';
+    img.src='assets/fighters/'+s+'.webp'; img.alt=''; img.loading='lazy'; img.decoding='async';
     img.addEventListener('error',function(){ img.remove(); });
     faces.appendChild(img);
   });
@@ -4368,7 +4452,7 @@ function slotSetFace(reel,name){
   var iniEl=reel.querySelector('.ini');
   iniEl.textContent=name?miiInitial(name):'?';
   var img=reel.querySelector('img');
-  if(name&&meta.s){ img.src=((window.FIGHTER_ICON_DATA&&window.FIGHTER_ICON_DATA[meta.s])||('assets/fighters/'+meta.s+'.webp')); img.style.display='block'; iniEl.style.display='none'; }
+  if(name&&meta.s){ img.src='assets/fighters/'+meta.s+'.webp'; img.style.display='block'; iniEl.style.display='none'; }
   else{ img.removeAttribute('src'); img.style.display='none'; iniEl.style.display=''; }
   var tag=reel.querySelector('.mii-tag');
   if(tag){ var t=name?miiInfo(name):null; if(t){ tag.textContent=t.short; tag.style.background=meta.c; tag.hidden=false; } else { tag.hidden=true; } }
