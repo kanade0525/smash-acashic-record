@@ -164,6 +164,19 @@ footer li+li{margin-top:5px}
 @keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(198,47,29,.45)}50%{box-shadow:0 0 0 9px rgba(198,47,29,0)}}
 @media(prefers-reduced-motion:reduce){.reg-btn.listening{animation:none}}
 .voice-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px;animation:voiceBlink 1s ease-in-out infinite}
+.voice-overlay{position:fixed;inset:0;z-index:140;background:#0b0b0d;color:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 22px calc(26px + env(safe-area-inset-bottom))}
+.voice-overlay[hidden]{display:none!important}
+.voice-close{align-self:flex-start;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.voice-close .ms-ico{font-size:30px}
+.voice-close:active{opacity:.6}
+.voice-text{margin:12vh 0 0;font-size:27px;font-weight:700;line-height:1.5;min-height:82px;word-break:break-all}
+.voice-text.idle{color:#fff}
+.voice-hint{margin:10px 0 0;font-size:13.5px;color:rgba(255,255,255,.55);line-height:1.6}
+.voice-mic{margin:auto auto 4vh;position:relative;width:88px;height:88px;border:0;border-radius:50%;background:var(--accent);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;flex-shrink:0}
+.voice-mic .ms-ico{font-size:42px}
+.voice-mic.listening::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(255,255,255,.35);animation:voiceRing 1.4s ease-out infinite}
+@keyframes voiceRing{0%{transform:scale(.82);opacity:1}100%{transform:scale(1.18);opacity:0}}
+@media(prefers-reduced-motion:reduce){.voice-mic.listening::after{animation:none}}
 @keyframes voiceBlink{0%,100%{opacity:1}50%{opacity:.25}}
 .pick-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .pick-card{display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;cursor:pointer;text-align:left;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -1447,6 +1460,12 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <button class="btn" type="button" id="ocrCancel">やめる</button>
 </div>
 </div>
+<div class="voice-overlay" id="voiceOverlay" hidden role="dialog" aria-modal="true" aria-label="音声から登録">
+<button class="voice-close" id="voiceClose" type="button" aria-label="閉じる"><span class="ms-ico" aria-hidden="true">close</span></button>
+<p class="voice-text idle" id="voiceText">認識しています…</p>
+<p class="voice-hint">「ロゼッタ 勝ち 9131」のように、相手キャラ・勝敗・戦闘力の順で話してください</p>
+<button class="voice-mic" id="voiceMicBtn" type="button" aria-label="聞き取りを中止"><span class="ms-ico" aria-hidden="true">mic</span></button>
+</div>
 <div class="all-view" id="allView" hidden role="dialog" aria-modal="true" aria-label="すべての記録">
 <div class="all-view-inner">
 <div class="all-view-head"><button class="btn" type="button" id="btnAllBack"><span class="ms-ico" aria-hidden="true">arrow_back</span>戻る</button><span class="all-view-title">すべての記録</span></div>
@@ -1629,11 +1648,15 @@ var openOcrSheetBtn=document.getElementById('openOcrSheet');
 if(openOcrSheetBtn) openOcrSheetBtn.addEventListener('click',function(){ document.getElementById('ocrFile').click(); });
 
 /* ===== Voice registration =====
-   Speak the matchup: opponent fighter, win/loss and GSP are read from
-   the transcript and prefilled into the sheet. Nothing is saved until
+   Full-screen listening overlay (YouTube voice-search style): big live
+   transcript, a pulsing mic, and a close button. Speaking the opponent
+   fighter, win/loss and GSP prefills the sheet; nothing is saved until
    the user taps 勝ち／負け, same as OCR. */
 var voiceBtn=document.getElementById('openVoiceReg');
 var voiceStatus=document.getElementById('voiceStatus');
+var voiceOverlay=document.getElementById('voiceOverlay');
+var voiceText=document.getElementById('voiceText');
+var voiceMicBtn=document.getElementById('voiceMicBtn');
 function voiceShow(msg){ if(voiceStatus){ voiceStatus.hidden=false; voiceStatus.textContent=msg; } }
 function matchFightersByVoice(text){
   var t=(text||'').replace(/\s+/g,'');
@@ -1671,23 +1694,22 @@ function applyVoiceReg(text){
   }
   voiceShow('聞き取り：'+text+'／'+(oppHit?('相手：'+oppHit.name):'相手は聞き取れませんでした')+(dm?('／戦闘力：'+dm[0]):'')+(res?('／'+(res==='W'?'勝ち':'負け')):'')+'。確認して勝ち／負けを押してください');
 }
-var voiceRec=null, voiceActive=false, voiceCancelled=false, voiceTimer=null;
+var voiceRec=null, voiceActive=false, voiceCancelled=false, voiceGotResult=false, voiceTimer=null;
 function voiceUi(on){
+  if(voiceMicBtn) voiceMicBtn.classList.toggle('listening',on);
   if(voiceBtn) voiceBtn.classList.toggle('listening',on);
-  var ico=document.getElementById('voiceBtnIco'); if(ico) ico.textContent=on?'stop_circle':'mic';
-  var lbl=document.getElementById('voiceBtnLbl'); if(lbl) lbl.textContent=on?'聞き取り中…':'音声から登録';
 }
+function closeVoiceOverlay(){ if(voiceOverlay) voiceOverlay.hidden=true; }
 function voiceCleanup(){
   voiceActive=false; voiceRec=null;
   if(voiceTimer){ clearTimeout(voiceTimer); voiceTimer=null; }
   voiceUi(false);
 }
 function cancelVoiceReg(){
-  if(!voiceActive) return;
-  voiceCancelled=true;
   var rec=voiceRec;
+  if(voiceActive) voiceCancelled=true;
   voiceCleanup();
-  if(voiceStatus) voiceStatus.hidden=true;
+  closeVoiceOverlay();
   if(rec){ try{ rec.abort(); }catch(e){} }
 }
 function startVoiceReg(){
@@ -1695,17 +1717,44 @@ function startVoiceReg(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ voiceShow('このブラウザは音声入力に未対応です'); return; }
   var rec=new SR();
-  rec.lang='ja-JP'; rec.interimResults=false; rec.maxAlternatives=1; rec.continuous=false;
-  voiceRec=rec; voiceActive=true; voiceCancelled=false;
+  rec.lang='ja-JP'; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=false;
+  voiceRec=rec; voiceActive=true; voiceCancelled=false; voiceGotResult=false;
   voiceUi(true);
-  if(voiceStatus){ voiceStatus.hidden=false; voiceStatus.innerHTML='<span class="voice-dot" aria-hidden="true"></span>聞き取り中…「ロゼッタ 勝ち 9131」のように話してください（もう一度押すと中止）'; }
-  rec.onresult=function(ev){ applyVoiceReg(ev.results[0][0].transcript||''); };
-  rec.onerror=function(ev){ if(!voiceCancelled) voiceShow('聞き取れませんでした（'+(ev.error||'error')+'）'); };
-  rec.onend=function(){ voiceCleanup(); };
+  if(voiceText){ voiceText.textContent='認識しています…'; voiceText.classList.add('idle'); }
+  if(voiceOverlay) voiceOverlay.hidden=false;
+  rec.onresult=function(ev){
+    var interim='', finalText='';
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      if(ev.results[i].isFinal) finalText+=ev.results[i][0].transcript;
+      else interim+=ev.results[i][0].transcript;
+    }
+    if(finalText){
+      voiceGotResult=true;
+      applyVoiceReg(finalText);
+      closeVoiceOverlay();
+    } else if(interim&&voiceText){
+      voiceText.textContent=interim;
+      voiceText.classList.remove('idle');
+    }
+  };
+  rec.onerror=function(ev){
+    if(voiceCancelled) return;
+    closeVoiceOverlay();
+    voiceShow('聞き取れませんでした（'+(ev.error||'error')+'）');
+  };
+  rec.onend=function(){
+    var had=voiceGotResult, cancelled=voiceCancelled;
+    voiceCleanup();
+    closeVoiceOverlay();
+    if(!had&&!cancelled) voiceShow('聞き取れませんでした');
+  };
   voiceTimer=setTimeout(function(){ if(voiceActive&&voiceRec){ try{ voiceRec.stop(); }catch(e){} } },15000);
-  try{ rec.start(); }catch(e){ voiceCleanup(); }
+  try{ rec.start(); }catch(e){ voiceCleanup(); closeVoiceOverlay(); }
 }
 if(voiceBtn) voiceBtn.addEventListener('click',startVoiceReg);
+var voiceCloseBtn=document.getElementById('voiceClose');
+if(voiceCloseBtn) voiceCloseBtn.addEventListener('click',cancelVoiceReg);
+if(voiceMicBtn) voiceMicBtn.addEventListener('click',cancelVoiceReg);
 document.body.appendChild(document.getElementById('toast'));
 
 /* ================= Guide filter ================= */
