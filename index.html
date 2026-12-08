@@ -160,7 +160,11 @@ footer li+li{margin-top:5px}
 .reg-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .reg-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:50px;font-size:15px;width:100%}
 .reg-btn .ms-ico{font-size:22px}
-.reg-btn.listening{background:var(--accent);border-color:var(--accent);color:#fff}
+.reg-btn.listening{background:var(--accent);border-color:var(--accent);color:#fff;animation:voicePulse 1.2s ease-in-out infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(198,47,29,.45)}50%{box-shadow:0 0 0 9px rgba(198,47,29,0)}}
+@media(prefers-reduced-motion:reduce){.reg-btn.listening{animation:none}}
+.voice-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px;animation:voiceBlink 1s ease-in-out infinite}
+@keyframes voiceBlink{0%,100%{opacity:1}50%{opacity:.25}}
 .pick-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .pick-card{display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;cursor:pointer;text-align:left;min-width:0;-webkit-tap-highlight-color:transparent}
 .pick-card .pick-lbl{font-size:11px;font-weight:900;color:var(--bg);background:var(--ink);border-radius:4px;padding:3px 6px;flex-shrink:0}
@@ -1356,7 +1360,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="sheet-body" id="sheetBody">
 <div class="reg-row" id="regRow">
 <button class="btn dark reg-btn" type="button" id="openOcrSheet"><span class="ms-ico" aria-hidden="true">photo_camera</span>画像から登録</button>
-<button class="btn dark reg-btn" type="button" id="openVoiceReg"><span class="ms-ico" aria-hidden="true">mic</span>音声から登録</button>
+<button class="btn dark reg-btn" type="button" id="openVoiceReg"><span class="ms-ico" aria-hidden="true" id="voiceBtnIco">mic</span><span id="voiceBtnLbl">音声から登録</span></button>
 </div>
 <p class="sub" id="voiceStatus" hidden style="margin-top:8px"></p>
 <p class="sub" id="sheetOcrNote" hidden style="margin-top:8px"></p>
@@ -1555,7 +1559,7 @@ function openSheet(keepGsp){
   quickSheet.hidden=false; sheetBackdrop.hidden=false; lockScroll(); adjustSheetForKeyboard(); resetSheetScroll(); updateGspPlaceholder(); updateGspDiff();
   if(typeof syncPickCards==='function') syncPickCards();
 }
-function closeSheet(){ if(quickSheet.hidden)return; quickSheet.hidden=true; sheetBackdrop.hidden=true; quickSheet.style.bottom=''; var bw=document.getElementById('btnWin'),bl=document.getElementById('btnLose'); if(bw)bw.classList.remove('suggest'); if(bl)bl.classList.remove('suggest'); var sn=document.getElementById('sheetOcrNote'); if(sn)sn.hidden=true; unlockScroll(); }
+function closeSheet(){ if(typeof cancelVoiceReg==='function') cancelVoiceReg(); if(quickSheet.hidden)return; quickSheet.hidden=true; sheetBackdrop.hidden=true; quickSheet.style.bottom=''; var bw=document.getElementById('btnWin'),bl=document.getElementById('btnLose'); if(bw)bw.classList.remove('suggest'); if(bl)bl.classList.remove('suggest'); var sn=document.getElementById('sheetOcrNote'); if(sn)sn.hidden=true; unlockScroll(); }
 /* Sheet modes — the layout itself says what the sheet is for, no
    explanatory text:
    - 'normal' : record on the spot. Pickers + GSP + 勝ち／負け, plus the
@@ -1667,17 +1671,39 @@ function applyVoiceReg(text){
   }
   voiceShow('聞き取り：'+text+'／'+(oppHit?('相手：'+oppHit.name):'相手は聞き取れませんでした')+(dm?('／戦闘力：'+dm[0]):'')+(res?('／'+(res==='W'?'勝ち':'負け')):'')+'。確認して勝ち／負けを押してください');
 }
+var voiceRec=null, voiceActive=false, voiceCancelled=false, voiceTimer=null;
+function voiceUi(on){
+  if(voiceBtn) voiceBtn.classList.toggle('listening',on);
+  var ico=document.getElementById('voiceBtnIco'); if(ico) ico.textContent=on?'stop_circle':'mic';
+  var lbl=document.getElementById('voiceBtnLbl'); if(lbl) lbl.textContent=on?'聞き取り中…':'音声から登録';
+}
+function voiceCleanup(){
+  voiceActive=false; voiceRec=null;
+  if(voiceTimer){ clearTimeout(voiceTimer); voiceTimer=null; }
+  voiceUi(false);
+}
+function cancelVoiceReg(){
+  if(!voiceActive) return;
+  voiceCancelled=true;
+  var rec=voiceRec;
+  voiceCleanup();
+  if(voiceStatus) voiceStatus.hidden=true;
+  if(rec){ try{ rec.abort(); }catch(e){} }
+}
 function startVoiceReg(){
+  if(voiceActive){ cancelVoiceReg(); return; }
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ voiceShow('このブラウザは音声入力に未対応です'); return; }
   var rec=new SR();
-  rec.lang='ja-JP'; rec.interimResults=false; rec.maxAlternatives=1;
-  if(voiceBtn) voiceBtn.classList.add('listening');
-  voiceShow('聞き取り中…「ロゼッタ 勝ち 9131」のように話してください');
+  rec.lang='ja-JP'; rec.interimResults=false; rec.maxAlternatives=1; rec.continuous=false;
+  voiceRec=rec; voiceActive=true; voiceCancelled=false;
+  voiceUi(true);
+  if(voiceStatus){ voiceStatus.hidden=false; voiceStatus.innerHTML='<span class="voice-dot" aria-hidden="true"></span>聞き取り中…「ロゼッタ 勝ち 9131」のように話してください（もう一度押すと中止）'; }
   rec.onresult=function(ev){ applyVoiceReg(ev.results[0][0].transcript||''); };
-  rec.onerror=function(ev){ voiceShow('聞き取れませんでした（'+(ev.error||'error')+'）'); };
-  rec.onend=function(){ if(voiceBtn) voiceBtn.classList.remove('listening'); };
-  try{ rec.start(); }catch(e){ if(voiceBtn) voiceBtn.classList.remove('listening'); }
+  rec.onerror=function(ev){ if(!voiceCancelled) voiceShow('聞き取れませんでした（'+(ev.error||'error')+'）'); };
+  rec.onend=function(){ voiceCleanup(); };
+  voiceTimer=setTimeout(function(){ if(voiceActive&&voiceRec){ try{ voiceRec.stop(); }catch(e){} } },15000);
+  try{ rec.start(); }catch(e){ voiceCleanup(); }
 }
 if(voiceBtn) voiceBtn.addEventListener('click',startVoiceReg);
 document.body.appendChild(document.getElementById('toast'));
