@@ -2138,12 +2138,12 @@ function effectiveGspValue(el){
   if(!easyGsp||isFullGspInput(el)) return raw;
   return raw*1000;
 }
-function paintEasyPreview(previewEl, el){
+function paintEasyPreview(previewEl, el, fullNote){
   if(!previewEl) return;
   var raw=el?parseGspValue(el.value):null;
   if(!easyGsp||raw===null){ previewEl.hidden=true; previewEl.textContent=''; return; }
   if(isFullGspInput(el)){
-    previewEl.innerHTML='→ '+esc(fmtGsp(raw))+' で記録<small>読み取り値（フル桁）のため、そのまま使います</small>';
+    previewEl.innerHTML='→ '+esc(fmtGsp(raw))+' で記録<small>'+(fullNote||'読み取り値（フル桁）のため、そのまま使います')+'</small>';
   } else {
     previewEl.innerHTML='→ '+esc(fmtGsp(raw*1000))+' で記録<small>簡単入力：下3桁は0になります</small>';
   }
@@ -2243,6 +2243,16 @@ function bindGspInput(el){
   el.addEventListener('focus',function(){ formatGspInputEl(el); ensureInputVisible(el); });
   el.addEventListener('blur',function(){ formatGspInputEl(el); });
 }
+/* The edit box always holds a full stored GSP, so its field is bound
+   differently from the record sheet: typing must NOT clear the
+   full-value flag, or 簡単入力 would multiply the full number by 1000
+   on save (9,131,000 -> 9,131,000,000). Format only. */
+function bindEditGspInput(el){
+  if(!el) return;
+  el.addEventListener('input',function(){ setFullGspInput(el,true); formatGspInputEl(el); });
+  el.addEventListener('focus',function(){ formatGspInputEl(el); ensureInputVisible(el); });
+  el.addEventListener('blur',function(){ formatGspInputEl(el); });
+}
 function esc(x){ return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 
 var myCharName=document.getElementById('myCharName');
@@ -2253,7 +2263,7 @@ var recentWrap=document.getElementById('recentWrap');
 var recentGrid=document.getElementById('recentGrid');
 var gspInput=document.getElementById('gspInput');
 bindGspInput(gspInput);
-bindGspInput(document.getElementById('editGsp'));
+bindEditGspInput(document.getElementById('editGsp'));
 /* Live "前回比" line under the record sheet's GSP input. Recomputed on
    every input event (including the formatting rewrite), whenever the
    pickers re-render (own character changed), when the sheet opens, and
@@ -3490,7 +3500,7 @@ document.getElementById('editOppChange').addEventListener('click',function(){ va
 document.getElementById('editSearch').addEventListener('input',function(){ filterTiles(editBox, this.value||''); });
 /* Edit box: same "前回比" line as the record sheet, comparing against
    the edited character's other records (the edited match excluded). */
-function updateEditGspDiff(){ var egEl=document.getElementById('editGsp'); var prevE=prevGspFor(editMyVal, editId); paintGspDiff(document.getElementById('editGspDiff'), effectiveGspValue(egEl), prevE); paintEasyPreview(document.getElementById('editEasyPreview'), egEl); if(egEl) egEl.placeholder=(prevE===null||prevE===undefined)?'':fmtGsp(prevE); }
+function updateEditGspDiff(){ var egEl=document.getElementById('editGsp'); var prevE=prevGspFor(editMyVal, editId); paintGspDiff(document.getElementById('editGspDiff'), effectiveGspValue(egEl), prevE); paintEasyPreview(document.getElementById('editEasyPreview'), egEl, '編集では表示どおりの値で保存します（簡単入力の1000倍はかかりません）'); if(egEl) egEl.placeholder=(prevE===null||prevE===undefined)?'':fmtGsp(prevE); }
 document.getElementById('editGsp').addEventListener('input',updateEditGspDiff);
 function paintSeg(){
   document.getElementById('editWin').className = editRes==='W'?'sel-w':'';
@@ -3507,11 +3517,10 @@ function openEdit(id){
   renderEditPickers();
   var egOpen=document.getElementById('editGsp');
   egOpen.value = (m.gsp===null||m.gsp===undefined)?'':fmtGsp(m.gsp);
-  /* The stored value is a full GSP number: flag it so 簡単入力 never
-     multiplies it — saving without touching the field keeps the exact
-     value. Typing a new number clears the flag (see bindGspInput) and
-     the new value is then read in thousands like the record sheet. */
-  setFullGspInput(egOpen, !(m.gsp===null||m.gsp===undefined));
+  /* The stored value is a full GSP number: the edit field always uses
+     full-value semantics (see bindEditGspInput), so 簡単入力 never
+     multiplies it, whether the field is left alone or retyped. */
+  setFullGspInput(egOpen, true);
   updateEditGspDiff();
   var d=new Date(m.ts - new Date().getTimezoneOffset()*60000);
   document.getElementById('editDate').value=d.toISOString().slice(0,16);
