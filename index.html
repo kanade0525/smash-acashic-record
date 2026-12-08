@@ -1384,7 +1384,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div id="myCharGridWrap" hidden>
 <div class="fgrid" id="myCharGrid" style="margin-top:8px"></div>
 </div>
-<div id="oppPickWrap" hidden>
+<div id="oppPickWrap">
 <div id="recentWrap" hidden>
 <p class="grid-label" style="margin-top:0">最近・よく当たる相手</p>
 <div class="fgrid" id="recentGrid"></div>
@@ -1548,7 +1548,11 @@ function resetSheetScroll(){
 }
 function openSheet(keepGsp){
   if(!keepGsp){ var gi=document.getElementById('gspInput'); if(gi){ gi.value=''; setFullGspInput(gi,false); } }
+  /* The opponent grid is open from the start (one tap to pick). Only the
+     own-fighter grid stays collapsed behind its card. */
+  if(sheetMode!=='result'){ var opw=document.getElementById('oppPickWrap'); if(opw) opw.hidden=false; }
   quickSheet.hidden=false; sheetBackdrop.hidden=false; lockScroll(); adjustSheetForKeyboard(); resetSheetScroll(); updateGspPlaceholder(); updateGspDiff();
+  if(typeof syncPickCards==='function') syncPickCards();
 }
 function closeSheet(){ if(quickSheet.hidden)return; quickSheet.hidden=true; sheetBackdrop.hidden=true; quickSheet.style.bottom=''; var bw=document.getElementById('btnWin'),bl=document.getElementById('btnLose'); if(bw)bw.classList.remove('suggest'); if(bl)bl.classList.remove('suggest'); var sn=document.getElementById('sheetOcrNote'); if(sn)sn.hidden=true; unlockScroll(); }
 /* Sheet modes — the layout itself says what the sheet is for, no
@@ -2455,7 +2459,7 @@ function renderPickers(){
   updateGspDiff();
   syncPickCards();
 }
-function pickOpp(name){ selOpp=name; var opw=document.getElementById('oppPickWrap'); if(opw) opw.hidden=true; renderPickers(); }
+function pickOpp(name){ selOpp=name; renderPickers(); }
 var fighterSearchEl=document.getElementById('fighterSearch');
 function applyFighterSearch(){
   if(!fighterSearchEl) return;
