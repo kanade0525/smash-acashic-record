@@ -477,7 +477,11 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .sheet-foot .gsp-row{margin-top:0}
 .sheet-foot .gsp-input{min-height:46px;font-size:16px}
 .sheet-foot .wl-row{margin-top:8px}
-.sheet-foot .wl-btn{min-height:56px;font-size:21px}
+.sheet-foot .wl-btn{min-height:48px;font-size:20px}
+.sheet-foot #btnSavePending{width:100%;min-height:44px;margin-top:8px;font-size:14px}
+.gsp-row .easy-switch{align-self:center;margin-left:auto}
+.easy-cap{font-size:11px;font-weight:800;color:var(--muted)}
+.easy-switch[aria-checked="true"] .easy-cap{color:var(--ink)}
 .sheet-foot .wl-hint{margin:6px 0 0;font-size:12px}
 .sheet-foot .gsp-diff-line{margin-top:6px}
 /* Sheet save-pending button: compact secondary in normal mode, the one
@@ -1398,13 +1402,10 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="sheet-foot" id="sheetFoot">
 <div id="sheetResultArea">
 <div class="gsp-row">
-<label for="gspInput">戦闘力（任意）</label>
+<label for="gspInput">戦闘力</label>
 <input class="gsp-input" id="gspInput" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="">
 <span class="gsp-suffix" id="gspSuffix" hidden>,000</span>
-</div>
-<div class="easy-row">
-<span class="easy-lbl" id="easyLbl">簡単入力<span class="easy-sub">千単位で入力・下3桁は0</span></span>
-<button type="button" class="easy-switch" id="easyToggle" role="switch" aria-checked="false" aria-labelledby="easyLbl"><span class="easy-track" aria-hidden="true"><span class="easy-knob"></span></span><span id="easyState">OFF</span></button>
+<button type="button" class="easy-switch" id="easyToggle" role="switch" aria-checked="false" aria-labelledby="easyLbl"><span class="easy-cap" id="easyLbl">簡単入力</span><span class="easy-track" aria-hidden="true"><span class="easy-knob"></span></span><span id="easyState">OFF</span></button>
 </div>
 <p class="easy-preview" id="gspEasyPreview" hidden></p>
 <p class="gsp-diff-line" id="gspDiff" hidden></p>
@@ -2455,6 +2456,7 @@ function renderPickers(){
   wlHint.textContent = !store.myChar ? '先に自分のキャラを選んでください'
     : (!selOpp ? '相手を選ぶと登録できます'
     : '相手：'+selOpp+(muT!==null?'（'+muLabel(muT)+'対面）':'（相性：五分・未収録）'));
+  wlHint.hidden = !!store.myChar && !selOpp;
   if(sheetMode==='result') renderFixedMatchup();
   updateGspDiff();
   syncPickCards();
