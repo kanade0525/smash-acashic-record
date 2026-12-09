@@ -95,6 +95,7 @@ section.group{margin-top:26px;scroll-margin-top:170px}
 .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .card-chevron{position:absolute;top:12px;right:12px;width:18px;height:18px;color:var(--muted);font-size:13px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .18s ease;pointer-events:none}
 .card.open .card-chevron{transform:rotate(180deg);color:var(--ink)}
+.card-chevron.ms-ico{font-size:18px}
 @media(prefers-reduced-motion:reduce){.card-chevron{transition:none}}
 .card.hide,.group.hide{display:none}
 .char{font-weight:900;font-size:15.5px;line-height:1.35}
@@ -4410,7 +4411,7 @@ document.querySelectorAll('.card').forEach(function(card){
   if(meta)det.appendChild(meta);
   card.appendChild(det);
   var chev=document.createElement('span');
-  chev.className='card-chevron'; chev.setAttribute('aria-hidden','true'); chev.textContent='▾';
+  chev.className='card-chevron ms-ico'; chev.setAttribute('aria-hidden','true'); chev.textContent='expand_more';
   card.appendChild(chev);
   card.setAttribute('role','button');
   card.setAttribute('tabindex','0');
