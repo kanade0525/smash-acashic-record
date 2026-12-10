@@ -278,6 +278,9 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .viz-panel h3{font-size:13px;font-weight:900;margin:0 0 4px}
 .viz-panel h3 small{font-size:11px;color:var(--muted);font-weight:700;margin-left:6px}
 .bar-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+.bar-row .bar-lbl{width:96px;flex-shrink:0;font-weight:700;font-size:12.5px}
+.streak-rows{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:5px}
+.streak-rows strong{font-size:15px}
 .bar-row .bar-face{width:44px;height:27px;flex-shrink:0}
 .bar-row .bar-face .face-sm{width:44px;height:27px}
 .bar-row .bar-face .hist-face{width:44px;height:27px}
@@ -443,6 +446,8 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .sum-share:disabled{opacity:.45;cursor:not-allowed}
 .sum-share:active{opacity:.7}
 .share-hint{font-size:12.5px;color:var(--muted);margin:8px 0 0;text-align:center}
+.chart-share-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px}
+.chart-share-btn .ms-ico{font-size:19px}
 .share-modal{width:min(92vw,480px)}
 .share-preview{display:block;width:min(100%,270px);aspect-ratio:9/16;object-fit:cover;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#111}
 .share-caption{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink);font-family:inherit;font-size:13px;line-height:1.6;padding:10px;resize:none}
@@ -833,7 +838,9 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="chart-chars" id="chartChars" role="group" aria-label="グラフの凡例（タップでそのキャラの線を表示・非表示）"></div>
 <p class="chart-char-name" id="chartCharName" hidden></p>
 <div class="chart-box" style="margin-top:8px" id="chartBox"></div>
+<button class="btn chart-share-btn" type="button" id="btnShareGraph"><span class="ms-ico" aria-hidden="true">share</span>グラフをシェア画像にする</button>
 <div id="vizPanels"></div>
+<button class="btn chart-share-btn" type="button" id="btnShareReport"><span class="ms-ico" aria-hidden="true">image</span>分析レポートを画像にする</button>
 </section>
 
 <section class="trk-sec" aria-label="対戦歴" id="histSec">
@@ -3076,6 +3083,30 @@ function renderVizPanels(){
     var w30=last30.filter(function(m){return m.res==='W';}).length;
     html+='<div class="viz-panel"><h3>直近'+last30.length+'戦<small>'+w30+'勝'+(last30.length-w30)+'敗 ・ '+fmtPct(w30/last30.length)+'</small></h3><div class="streak-dots">'+dots+'</div></div>';
   }
+  function lblBarHTML(lbl,r){ return '<div class="bar-row"><span class="bar-lbl">'+esc(lbl)+'</span><span class="bar-track"><span class="bar-fill '+barCls(r.rate)+'" style="display:block;width:'+Math.round(r.rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(r.rate)+' <small>'+r.w+'-'+r.l+' ('+r.n+')</small></span></div>'; }
+  // 相性区分別（外部データの相性で自分の戦績を切る）
+  var muMap={};
+  ms.forEach(function(m){ var t=muTier(m.my,m.opp); if(t===null||t===undefined) return; var k='t'+t; if(!muMap[k])muMap[k]={lbl:muLabel(t),w:0,l:0,n:0}; var e=muMap[k]; e.n++; if(m.res==='W')e.w++; else e.l++; });
+  var muRows=['t2','t1','t0','t-1','t-2'].map(function(k){ return muMap[k]; }).filter(function(r){ return r&&r.n>=3; }).map(function(r){ return {lbl:r.lbl,w:r.w,l:r.l,n:r.n,rate:r.n?r.w/r.n:0}; });
+  if(muRows.length>=2){ html+='<div class="viz-panel"><h3>相性区分別 勝率<small>外部データの相性で分類・3戦以上</small></h3>'+muRows.map(function(r){ return lblBarHTML(r.lbl,r); }).join('')+'</div>'; }
+  // 曜日別
+  var dowLbl=['日','月','火','水','木','金','土'];
+  var dowMap={};
+  ms.forEach(function(m){ var k=new Date(m.ts).getDay(); if(!dowMap[k])dowMap[k]={w:0,l:0,n:0}; var e=dowMap[k]; e.n++; if(m.res==='W')e.w++; else e.l++; });
+  var dowRows=[1,2,3,4,5,6,0].map(function(k){ var e=dowMap[k]; return e?{lbl:dowLbl[k]+'曜',w:e.w,l:e.l,n:e.n,rate:e.n?e.w/e.n:0}:null; }).filter(function(r){ return r&&r.n>=3; });
+  if(dowRows.length>=2){ html+='<div class="viz-panel"><h3>曜日別 勝率<small>3戦以上</small></h3>'+dowRows.map(function(r){ return lblBarHTML(r.lbl,r); }).join('')+'</div>'; }
+  // 戦闘力帯別
+  var bands=[[0,8000000,'800万未満'],[8000000,10000000,'800万〜1000万'],[10000000,12000000,'1000万〜1200万'],[12000000,Infinity,'1200万以上']];
+  var bandRows=bands.map(function(b){ var e={w:0,l:0,n:0}; ms.forEach(function(m){ if(m.gsp===null||m.gsp===undefined||m.gsp==='') return; var g=Number(m.gsp); if(g>=b[0]&&g<b[1]){ e.n++; if(m.res==='W')e.w++; else e.l++; } }); return {lbl:b[2],w:e.w,l:e.l,n:e.n,rate:e.n?e.w/e.n:0}; }).filter(function(r){ return r.n>=3; });
+  if(bandRows.length>=2){ html+='<div class="viz-panel"><h3>戦闘力帯別 勝率<small>対戦後の戦闘力で分類・3戦以上</small></h3>'+bandRows.map(function(r){ return lblBarHTML(r.lbl,r); }).join('')+'</div>'; }
+  // 連勝・連敗
+  if(ms.length>=5){
+    var maxW=0,maxL=0,run=0,runT='';
+    ms.forEach(function(m){ if(m.res===runT){ run++; } else { runT=m.res; run=1; } if(runT==='W')maxW=Math.max(maxW,run); else maxL=Math.max(maxL,run); });
+    var curT=ms[ms.length-1].res, cur=1;
+    for(var ci=ms.length-2;ci>=0;ci--){ if(ms[ci].res===curT)cur++; else break; }
+    html+='<div class="viz-panel"><h3>連勝・連敗</h3><div class="streak-rows"><span>現在 <strong>'+cur+(curT==='W'?'連勝':'連敗')+'</strong></span><span>最長連勝 <strong>'+maxW+'</strong></span><span>最長連敗 <strong>'+maxL+'</strong></span></div></div>';
+  }
   // 期間別（日別／週別・月曜始まり／月別）：試合数・勝敗・勝率・期間末の戦闘力
   var perMap={}, perOrder=[];
   var lastGsp=null;
@@ -4773,6 +4804,163 @@ function buildCaption(data){
   return lines.join('\n');
 }
 function closeShare(){ if(shareModal)shareModal.hidden=true; if(shareBackdrop)shareBackdrop.hidden=true; }
+/* ================= Graph share card (GSP transition, 1080x1920) =================
+   The "グラフをシェア画像にする" button under the chart had no handler, so it
+   did nothing. This draws the battle-power transition (same overlay series as
+   renderGspChart, full scale incl. VIP border) into a Stories-size card and
+   reuses the existing share modal / download / share-sheet flow. */
+function graphShareSeries(){
+  var all=store.matches.filter(function(m){ return m.gsp!==null&&m.gsp!==undefined&&m.gsp!==''; });
+  if(!all.length) return null;
+  all.sort(function(a,b){ return a.ts-b.ts||a.id-b.id; });
+  var byChar={};
+  all.forEach(function(m){ var k=m.my||''; if(!byChar[k])byChar[k]=[]; byChar[k].push(m); });
+  var chars=Object.keys(byChar).sort(function(a,b){
+    var la=byChar[a][byChar[a].length-1], lb=byChar[b][byChar[b].length-1];
+    return (lb.ts-la.ts)||(lb.id-la.id);
+  });
+  var colorOf={};
+  chars.slice().sort().forEach(function(c,i){ colorOf[c]=chartColorAt(i); });
+  var border=currentVipBorder();
+  var series=chars.map(function(c){ return {c:c,col:colorOf[c],pts:aggGspPoints(byChar[c])}; });
+  var vals=[], tMin=Infinity, tMax=-Infinity, best=-Infinity;
+  series.forEach(function(s){ s.pts.forEach(function(p){ var v=Number(p.gsp); vals.push(v); if(v>best)best=v; if(p.ts<tMin)tMin=p.ts; if(p.ts>tMax)tMax=p.ts; }); });
+  if(!vals.length) return null;
+  return {series:series,border:border,makyo1:rankThreshold(border,1.081),tMin:tMin,tMax:tMax,n:all.length,best:best};
+}
+function drawGraphShareCanvas(data,gs){
+  var W=1080,H=1920;
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var ctx=cv.getContext('2d');
+  var FAM='"Noto Sans JP",sans-serif';
+  var ACC='#ef4444', MUT='#a3a3a0', LINE='#333332';
+  ctx.fillStyle='#111111'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=ACC; ctx.fillRect(0,0,W,14);
+  var X=84, RW=W-X*2;
+  /* header */
+  ctx.fillStyle=MUT; ctx.font='700 34px '+FAM; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.fillText(data.dateStr,X,108);
+  ctx.textAlign='right'; ctx.fillText('戦闘力の推移',W-X,108); ctx.textAlign='left';
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,140); ctx.lineTo(W-X,140); ctx.stroke();
+  /* title + latest GSP */
+  ctx.fillStyle='#fff'; ctx.font='900 58px '+FAM; ctx.fillText('戦闘力の推移',X,222);
+  ctx.fillStyle=MUT; ctx.font='700 36px '+FAM; ctx.fillText('現在の戦闘力',X,306);
+  ctx.fillStyle='#fff'; fitFont(ctx,fmtGsp(data.gsp),RW,110,'900',FAM); ctx.fillText(fmtGsp(data.gsp),X,412);
+  var rankText=data.rank;
+  ctx.font='900 40px '+FAM; var tw=ctx.measureText(rankText).width;
+  var pw=tw+56, ph=68, px=X, py=440;
+  ctx.fillStyle=data.reached?ACC:'#262626'; roundRectPath(ctx,px,py,pw,ph,34); ctx.fill();
+  if(!data.reached){ ctx.strokeStyle='#4a4a48'; ctx.lineWidth=2; ctx.stroke(); }
+  ctx.fillStyle='#fff'; ctx.textBaseline='middle'; ctx.fillText(rankText,px+28,py+ph/2+2); ctx.textBaseline='alphabetic';
+  ctx.fillStyle=MUT; ctx.font='700 34px '+FAM;
+  var gapText=data.reached?('VIP到達・ボーダーを '+fmtGsp(-data.diff)+' 上回り'):('VIPまであと '+fmtGsp(data.diff));
+  ctx.fillText(gapText,px+pw+24,py+ph/2+2);
+  /* chart panel */
+  var PY0=560, PY1=1420, PX0=X, PX1=W-X;
+  ctx.fillStyle='#161616'; roundRectPath(ctx,PX0,PY0,PX1-PX0,PY1-PY0,20); ctx.fill();
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; roundRectPath(ctx,PX0,PY0,PX1-PX0,PY1-PY0,20); ctx.stroke();
+  var plotL=PX0+168, plotR=PX1-196, plotT=PY0+56, plotB=PY1-64;
+  var allVals=gs.series.reduce(function(a,s){ s.pts.forEach(function(p){ a.push(Number(p.gsp)); }); return a; },[]).concat([gs.border,gs.makyo1]);
+  var mn=Math.min.apply(null,allVals), mx=Math.max.apply(null,allVals);
+  if(mn===mx){ mn-=100000; mx+=100000; }
+  var pd=(mx-mn)*0.08; mn-=pd; mx+=pd;
+  function GX(ts){ return plotL+(plotR-plotL)*(gs.tMin===gs.tMax?0.5:(ts-gs.tMin)/(gs.tMax-gs.tMin)); }
+  function GY(v){ return plotT+(plotB-plotT)*(1-(v-mn)/(mx-mn)); }
+  var gi;
+  for(gi=0;gi<=4;gi++){
+    var gv=mn+(mx-mn)*gi/4, gy=GY(gv);
+    ctx.strokeStyle='#2c2c2c'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(plotL,gy); ctx.lineTo(plotR,gy); ctx.stroke();
+    ctx.fillStyle=MUT; ctx.font='700 26px '+FAM; ctx.textAlign='right'; ctx.fillText(fmtGsp(Math.round(gv)),plotL-14,gy+9); ctx.textAlign='left';
+  }
+  var yMakyo=GY(gs.makyo1);
+  if(gs.makyo1>=mn&&gs.makyo1<=mx){
+    ctx.strokeStyle='#737373'; ctx.lineWidth=2; ctx.setLineDash([8,8]); ctx.beginPath(); ctx.moveTo(plotL,yMakyo); ctx.lineTo(plotR,yMakyo); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#a3a3a0'; ctx.font='700 26px '+FAM; ctx.textAlign='right'; ctx.fillText('魔境Lv.1 '+fmtGsp(gs.makyo1),plotR,yMakyo-10); ctx.textAlign='left';
+  }
+  var yVip=GY(gs.border);
+  if(gs.border>=mn&&gs.border<=mx){
+    ctx.strokeStyle=ACC; ctx.lineWidth=3; ctx.setLineDash([14,8]); ctx.beginPath(); ctx.moveTo(plotL,yVip); ctx.lineTo(plotR,yVip); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=ACC; ctx.font='700 28px '+FAM; ctx.textAlign='right'; ctx.fillText('VIP '+fmtGsp(gs.border),plotR,yVip-12); ctx.textAlign='left';
+  }
+  gs.series.forEach(function(s){
+    if(s.pts.length<2) return;
+    ctx.strokeStyle=s.col; ctx.lineWidth=6; ctx.lineJoin='round'; ctx.beginPath();
+    s.pts.forEach(function(p,i){ var x=GX(p.ts), y=GY(Number(p.gsp)); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+  });
+  gs.series.forEach(function(s){
+    s.pts.forEach(function(p,i){
+      var last=i===s.pts.length-1;
+      ctx.fillStyle=s.col; ctx.beginPath(); ctx.arc(GX(p.ts),GY(Number(p.gsp)),last?10:6,0,Math.PI*2); ctx.fill();
+      if(last){ ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=3; ctx.stroke(); }
+    });
+  });
+  /* right-end labels (de-collided vertically) */
+  var labels=gs.series.map(function(s){ var lm=s.pts[s.pts.length-1]; return {c:s.c,col:s.col,y:GY(Number(lm.gsp)),gsp:Number(lm.gsp)}; });
+  labels.sort(function(a,b){ return a.y-b.y; });
+  var li;
+  for(li=1;li<labels.length;li++){ if(labels[li].y<labels[li-1].y+44) labels[li].y=labels[li-1].y+44; }
+  for(li=labels.length-1;li>=0;li--){ var lim=(li===labels.length-1)?plotB:(labels[li+1].y-44); if(labels[li].y>lim) labels[li].y=lim; }
+  labels.forEach(function(L){
+    ctx.fillStyle=L.col; ctx.font='900 30px '+FAM; ctx.textAlign='left';
+    ctx.fillText(L.c,plotR+14,L.y-2);
+    ctx.fillStyle='#fff'; ctx.font='700 26px '+FAM; ctx.fillText(fmtGsp(L.gsp),plotR+14,L.y+30);
+  });
+  ctx.fillStyle=MUT; ctx.font='700 26px '+FAM; ctx.textAlign='left';
+  ctx.fillText(axisLabel(gs.tMin,gs.series[0].pts[0].label),plotL,plotB+40);
+  ctx.textAlign='right'; ctx.fillText(axisLabel(gs.tMax,gs.series[0].pts[gs.series[0].pts.length-1].label),plotR,plotB+40); ctx.textAlign='left';
+  /* stats row */
+  var sy=1520;
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,sy-72); ctx.lineTo(W-X,sy-72); ctx.stroke();
+  var startStr=axisLabel(gs.tMin,gs.series[0].pts[0].label), endStr=axisLabel(gs.tMax,gs.series[0].pts[gs.series[0].pts.length-1].label);
+  var cols=[{k:'期間',v:startStr+'〜'+endStr},{k:'試合数',v:gs.n+'戦'},{k:'自己ベスト',v:fmtGsp(gs.best)}];
+  var cw=RW/3;
+  cols.forEach(function(c,i){
+    var cx=X+cw*i;
+    if(i>0){ ctx.strokeStyle=LINE; ctx.beginPath(); ctx.moveTo(cx-18,sy-36); ctx.lineTo(cx-18,sy+96); ctx.stroke(); }
+    ctx.fillStyle=MUT; ctx.font='700 30px '+FAM; ctx.fillText(c.k,cx,sy);
+    ctx.fillStyle='#fff'; fitFont(ctx,c.v,cw-28,48,'900',FAM); ctx.fillText(c.v,cx,sy+72);
+  });
+  /* footer */
+  ctx.strokeStyle=LINE; ctx.beginPath(); ctx.moveTo(X,1696); ctx.lineTo(W-X,1696); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='900 40px '+FAM; ctx.fillText('スマッシュアカシックレコード',X,1772);
+  ctx.fillStyle=MUT; ctx.font='600 28px '+FAM;
+  ctx.fillText(data.dateJa,X,1824);
+  ctx.fillText('VIPボーダーはクマメイト推定値',X,1868);
+  return cv;
+}
+function buildGraphCaption(data,gs){
+  var lines=[];
+  lines.push('戦闘力の推移');
+  lines.push('最新 '+fmtGsp(data.gsp)+(data.myChar?('（'+data.myChar+'）'):''));
+  lines.push('VIPボーダー '+fmtGsp(data.border)+'（推定）');
+  if(data.reached) lines.push('VIP到達！ 段位：'+data.rank);
+  else lines.push('VIPまであと '+fmtGsp(data.diff)+'／段位：'+data.rank);
+  var startStr=axisLabel(gs.tMin,gs.series[0].pts[0].label), endStr=axisLabel(gs.tMax,gs.series[0].pts[gs.series[0].pts.length-1].label);
+  lines.push('期間 '+startStr+'〜'+endStr+'・'+gs.n+'戦・自己ベスト '+fmtGsp(gs.best));
+  lines.push('#スマブラSP');
+  return lines.join('\n');
+}
+function openShareGraph(){
+  var data=shareData(); if(!data) return;
+  var gs=graphShareSeries(); if(!gs) return;
+  shareMsg.textContent='';
+  function render(){
+    var cv=drawGraphShareCanvas(data,gs);
+    shareCaptionText=buildGraphCaption(data,gs);
+    if(shareCaptionEl) shareCaptionEl.value=shareCaptionText;
+    if(sharePreview) sharePreview.src=cv.toDataURL('image/png');
+    shareBlob=null; shareFile=null;
+    cv.toBlob(function(b){
+      shareBlob=b;
+      if(b){ try{ shareFile=new File([b],'smash-gsp-'+data.dateStr+'.png',{type:'image/png'}); }catch(e){ shareFile=null; } }
+    },'image/png');
+    if(shareModal)shareModal.hidden=false;
+    if(shareBackdrop)shareBackdrop.hidden=false;
+  }
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(render).catch(render);
+  else render();
+}
 function openShare(){
   var data=shareData(); if(!data) return;
   shareMsg.textContent='';
@@ -4804,6 +4992,8 @@ function downloadShare(){
 }
 var btnShareCard=document.getElementById('btnShareCard');
 if(btnShareCard) btnShareCard.addEventListener('click',openShare);
+var btnShareGraph=document.getElementById('btnShareGraph');
+if(btnShareGraph) btnShareGraph.addEventListener('click',openShareGraph);
 var shareCloseBtn=document.getElementById('shareClose');
 if(shareCloseBtn) shareCloseBtn.addEventListener('click',closeShare);
 if(shareBackdrop) shareBackdrop.addEventListener('click',closeShare);
@@ -4830,6 +5020,262 @@ if(btnCopyCap) btnCopyCap.addEventListener('click',function(){
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done).catch(function(){ if(shareCaptionEl){ shareCaptionEl.select(); try{document.execCommand('copy');}catch(e){} done(); } }); }
   else if(shareCaptionEl){ shareCaptionEl.select(); try{document.execCommand('copy');}catch(e){} done(); }
 });
+/* ================= Graph share card (Stories 1080x1920) ================= */
+var SVG_VAR_COLORS={'--bg':'#141414','--surface':'#1e1e1e','--surface2':'#2a2a2a','--ink':'#f0f0ee','--muted':'#a3a3a0','--line':'#3a3a38','--accent':'#ef4444','--win':'#f87171','--lose':'#60a5fa','--win-bg':'#3d1515','--lose-bg':'#16294f','--down-bg':'#16294f','--up-bg':'#3a1c08','--out-bg':'#0d2f2a','--other-bg':'#33270a','--special-bg':'#241344','--immune-bg':'#333333','--ledge-red-bg':'#3d1515','--ground2-bg':'#33270a','--cyan-bg':'#0a2e38','--sky-bg':'#0d2c42','--up':'#fb923c','--down':'#60a5fa','--out':'#2dd4bf','--special':'#a78bfa','--immune':'#d4d4d4','--cyan':'#22d3ee','--sky':'#38bdf8','--ground2':'#fbbf24'};
+function svgToImage(svg){
+  return new Promise(function(resolve){
+    var clone=svg.cloneNode(true);
+    var vb=svg.viewBox&&svg.viewBox.baseVal;
+    var w=vb&&vb.width?vb.width:680, h=vb&&vb.height?vb.height:300;
+    clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    clone.setAttribute('width',w); clone.setAttribute('height',h);
+    clone.setAttribute('font-family','"Noto Sans JP",sans-serif');
+    var str=new XMLSerializer().serializeToString(clone);
+    Object.keys(SVG_VAR_COLORS).forEach(function(k){ str=str.split('var('+k+')').join(SVG_VAR_COLORS[k]); });
+    var img=new Image(); var done=false;
+    function fin(ok){ if(done)return; done=true; resolve(ok?{img:img,w:w,h:h}:null); }
+    img.onload=function(){ fin(true); }; img.onerror=function(){ fin(false); };
+    setTimeout(function(){ fin(false); },3500);
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+  });
+}
+function graphModeLabel(){
+  var m={gsp:'戦闘力',winrate:'勝率推移',best:'ベスト更新'}[vizMode]||'戦闘力';
+  var g={match:'試合ごと',day:'日別',week:'週別',month:'月別'}[chartGran]||'';
+  if(vizMode==='gsp'){ var v={overlay:'重ね線',mini:'キャラ別',delta:'増減バー'}[gspView]||''; return m+'の推移（'+v+'・'+g+'）'; }
+  return m+'（'+g+'）';
+}
+function matchRangeStr(){
+  var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  if(!ms.length) return '';
+  function f(ts){ var d=new Date(ts); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate(); }
+  return f(ms[0].ts)+' 〜 '+f(ms[ms.length-1].ts);
+}
+function bestGsp(){ var b=0; store.matches.forEach(function(m){ if(m.gsp) b=Math.max(b,Number(m.gsp)); }); return b; }
+function drawShareStatsRow(ctx,data,X,RW,y){
+  var FAM='"Noto Sans JP",sans-serif', MUT='#a3a3a0', LINE='#333332';
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,y-72); ctx.lineTo(X+RW,y-72); ctx.stroke();
+  var cols=[{k:'最新の戦闘力',v:fmtGsp(data.gsp)},{k:'自己ベスト',v:fmtGsp(data.best)},{k:'VIPまで',v:data.reached?'到達！':fmtGsp(data.diff)}];
+  var cw=RW/3;
+  cols.forEach(function(c,i){
+    var cx=X+cw*i;
+    if(i>0){ ctx.strokeStyle=LINE; ctx.beginPath(); ctx.moveTo(cx-18,y-36); ctx.lineTo(cx-18,y+96); ctx.stroke(); }
+    ctx.fillStyle=MUT; ctx.font='700 30px '+FAM; ctx.fillText(c.k,cx,y);
+    ctx.fillStyle='#fff'; fitFont(ctx,c.v,cw-28,52,'900',FAM); ctx.fillText(c.v,cx,y+72);
+  });
+}
+function drawShareFooter(ctx,data,X,W){
+  var FAM='"Noto Sans JP",sans-serif', MUT='#a3a3a0', LINE='#333332';
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,1696); ctx.lineTo(W-X,1696); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='900 40px '+FAM; ctx.fillText('スマッシュアカシックレコード',X,1772);
+  ctx.fillStyle=MUT; ctx.font='600 28px '+FAM;
+  ctx.fillText(data.dateJa,X,1824);
+  ctx.fillText('VIPボーダーはクマメイト推定値',X,1868);
+}
+function drawGraphShareCanvas(data,entries){
+  var W=1080,H=1920;
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var ctx=cv.getContext('2d');
+  var FAM='"Noto Sans JP",sans-serif', ACC='#ef4444', MUT='#a3a3a0';
+  ctx.fillStyle='#111111'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=ACC; ctx.fillRect(0,0,W,14);
+  var X=84, RW=W-X*2;
+  ctx.fillStyle=MUT; ctx.font='700 34px '+FAM; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.fillText(data.dateStr,X,108);
+  ctx.textAlign='right'; ctx.fillText('グラフ',W-X,108); ctx.textAlign='left';
+  ctx.fillStyle='#fff'; fitFont(ctx,data.modeLabel,RW,54,'900',FAM); ctx.fillText(data.modeLabel,X,216);
+  ctx.fillStyle=MUT; ctx.font='700 30px '+FAM; ctx.fillText(data.range,X,268);
+  /* graph panel */
+  var pad=28, innerW=RW-pad*2, gap=18, labelH=42;
+  var contentH=0;
+  entries.forEach(function(e,i){ e.scale=innerW/e.w; e.hh=e.h*e.scale; contentH+=e.hh+(e.label?labelH:0)+(i?gap:0); });
+  var maxContent=900;
+  var shrink=contentH>maxContent?maxContent/contentH:1;
+  var panelY=300, panelH=contentH*shrink+pad*2;
+  ctx.fillStyle='#1a1a1a'; roundRectPath(ctx,X,panelY,RW,panelH,20); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.14)'; ctx.lineWidth=2; roundRectPath(ctx,X,panelY,RW,panelH,20); ctx.stroke();
+  var cy=panelY+pad;
+  entries.forEach(function(e){
+    if(e.label){ ctx.fillStyle='#fff'; ctx.font='900 30px '+FAM; ctx.fillText(e.label,X+pad,cy+32); cy+=labelH*shrink; }
+    ctx.drawImage(e.img,X+pad,cy,innerW,e.hh*shrink);
+    cy+=e.hh*shrink+gap*shrink;
+  });
+  drawShareStatsRow(ctx,data,X,RW,panelY+panelH+150);
+  ctx.fillStyle=MUT; ctx.font='700 32px '+FAM;
+  ctx.fillText('通算 '+data.total+'戦 '+data.w+'勝'+data.l+'敗 ・ 勝率'+data.rate+'%',X,panelY+panelH+300);
+  drawShareFooter(ctx,data,X,W);
+  return cv;
+}
+function buildGraphCaption(data){
+  var lines=[];
+  lines.push('【グラフ】'+data.modeLabel);
+  lines.push('期間：'+data.range);
+  lines.push('戦闘力 '+fmtGsp(data.gsp)+'／自己ベスト '+fmtGsp(data.best));
+  lines.push(data.reached?'VIP到達！':'VIPまであと '+fmtGsp(data.diff));
+  lines.push('通算 '+data.total+'戦 '+data.w+'勝'+data.l+'敗・勝率'+data.rate+'%');
+  lines.push('#スマブラSP');
+  return lines.join('\n');
+}
+function presentShareCanvas(cv,data,caption,fileName){
+  shareCaptionText=caption;
+  if(shareCaptionEl) shareCaptionEl.value=caption;
+  if(sharePreview) sharePreview.src=cv.toDataURL('image/png');
+  shareBlob=null; shareFile=null;
+  cv.toBlob(function(b){
+    shareBlob=b;
+    if(b){ try{ shareFile=new File([b],fileName,{type:'image/png'}); }catch(e){ shareFile=null; } }
+  },'image/png');
+  if(shareModal)shareModal.hidden=false;
+  if(shareBackdrop)shareBackdrop.hidden=false;
+}
+function openGraphShare(){
+  var data=shareData(); if(!data) return;
+  var box=document.getElementById('chartBox'); if(!box) return;
+  var panels=Array.prototype.slice.call(box.querySelectorAll('.mini-panel'));
+  var jobs=[];
+  if(panels.length){
+    panels.forEach(function(p){
+      var svg=p.querySelector('svg'); if(!svg) return;
+      var nm=p.querySelector('.mini-name');
+      jobs.push(svgToImage(svg).then(function(e){ if(e) e.label=nm?nm.textContent:''; return e; }));
+    });
+  } else {
+    Array.prototype.slice.call(box.querySelectorAll('svg')).forEach(function(svg){ jobs.push(svgToImage(svg)); });
+  }
+  if(!jobs.length) return;
+  shareMsg.textContent='';
+  data.best=bestGsp(); data.modeLabel=graphModeLabel(); data.range=matchRangeStr();
+  Promise.all(jobs).then(function(entries){
+    entries=entries.filter(Boolean); if(!entries.length) return;
+    var cv=drawGraphShareCanvas(data,entries);
+    presentShareCanvas(cv,data,buildGraphCaption(data),'smash-graph-'+data.dateStr+'.png');
+  }).catch(function(){});
+}
+var btnShareGraph=document.getElementById('btnShareGraph');
+if(btnShareGraph) btnShareGraph.addEventListener('click',openGraphShare);
+/* ================= Analysis report share card ================= */
+function analysisData(){
+  var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  if(!ms.length) return null;
+  function blank(){ return {w:0,l:0,n:0}; }
+  function add(e,m){ e.n++; if(m.res==='W')e.w++; else e.l++; }
+  function fin(e,lbl){ return {lbl:lbl,w:e.w,l:e.l,n:e.n,rate:e.n?e.w/e.n:0}; }
+  var perChar={};
+  ms.forEach(function(m){ if(!perChar[m.my])perChar[m.my]=blank(); add(perChar[m.my],m); });
+  var myRows=Object.keys(perChar).map(function(k){ return fin(perChar[k],k); }).sort(function(a,b){ return b.n-a.n||b.rate-a.rate; });
+  var muMap={};
+  ms.forEach(function(m){ var t=muTier(m.my,m.opp); if(t===null||t===undefined) return; var k='t'+t; if(!muMap[k])muMap[k]=blank(); add(muMap[k],m); });
+  var muRows=['t2','t1','t0','t-1','t-2'].map(function(k){ return muMap[k]?fin(muMap[k],muLabel(Number(k.slice(1)))):null; }).filter(Boolean);
+  var tb=[{lbl:'0–5時',h:[0,6]},{lbl:'6–11時',h:[6,12]},{lbl:'12–17時',h:[12,18]},{lbl:'18–23時',h:[18,24]}];
+  tb.forEach(function(b){ b.e=blank(); });
+  ms.forEach(function(m){ var hr=new Date(m.ts).getHours(); tb.forEach(function(b){ if(hr>=b.h[0]&&hr<b.h[1]) add(b.e,m); }); });
+  var timeRows=tb.map(function(b){ return fin(b.e,b.lbl); }).filter(function(r){ return r.n>0; });
+  var dowLbl=['日','月','火','水','木','金','土'], dowMap={};
+  ms.forEach(function(m){ var k=new Date(m.ts).getDay(); if(!dowMap[k])dowMap[k]=blank(); add(dowMap[k],m); });
+  var dowRows=[1,2,3,4,5,6,0].map(function(k){ return dowMap[k]?fin(dowMap[k],dowLbl[k]+'曜'):null; }).filter(Boolean);
+  var maxW=0,maxL=0,run=0,runT='';
+  ms.forEach(function(m){ if(m.res===runT){ run++; } else { runT=m.res; run=1; } if(runT==='W')maxW=Math.max(maxW,run); else maxL=Math.max(maxL,run); });
+  var curT=ms[ms.length-1].res, cur=1;
+  for(var i=ms.length-2;i>=0;i--){ if(ms[i].res===curT)cur++; else break; }
+  var mainChar=myRows.length?myRows[0].lbl:'';
+  var spark=ms.filter(function(m){ return m.my===mainChar&&m.gsp!==null&&m.gsp!==undefined&&m.gsp!==''; }).map(function(m){ return {ts:m.ts,gsp:Number(m.gsp)}; });
+  var tw=ms.filter(function(m){return m.res==='W';}).length;
+  return {myRows:myRows,muRows:muRows,timeRows:timeRows,dowRows:dowRows,streak:{cur:cur,curT:curT,maxW:maxW,maxL:maxL},mainChar:mainChar,spark:spark,total:ms.length,w:tw,l:ms.length-tw};
+}
+function drawReportCanvas(data,ana){
+  var W=1080,H=1920;
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var ctx=cv.getContext('2d');
+  var FAM='"Noto Sans JP",sans-serif', ACC='#ef4444', MUT='#a3a3a0', LINE='#333332';
+  ctx.fillStyle='#111111'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=ACC; ctx.fillRect(0,0,W,14);
+  var X=84, RW=W-X*2;
+  ctx.fillStyle=MUT; ctx.font='700 34px '+FAM; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.fillText(data.dateStr,X,108);
+  ctx.textAlign='right'; ctx.fillText('分析レポート',W-X,108); ctx.textAlign='left';
+  ctx.fillStyle='#fff'; ctx.font='900 54px '+FAM; ctx.fillText('戦績分析レポート',X,216);
+  ctx.fillStyle=MUT; ctx.font='700 30px '+FAM;
+  ctx.fillText(data.range+' ・ 通算'+ana.total+'戦 '+ana.w+'勝'+ana.l+'敗（勝率'+(ana.total?Math.round(ana.w/ana.total*1000)/10:0)+'%）',X,268);
+  drawShareStatsRow(ctx,data,X,RW,420);
+  var y=560;
+  /* sparkline of main char */
+  if(ana.spark.length>=2){
+    var pY=y, pH=300;
+    ctx.fillStyle='#1a1a1a'; roundRectPath(ctx,X,pY,RW,pH,20); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.14)'; ctx.lineWidth=2; roundRectPath(ctx,X,pY,RW,pH,20); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='900 30px '+FAM; ctx.fillText(ana.mainChar+' の戦闘力推移',X+28,pY+48);
+    var pts=ana.spark, lo=Infinity, hi=-Infinity;
+    pts.forEach(function(p){ lo=Math.min(lo,p.gsp); hi=Math.max(hi,p.gsp); });
+    hi=Math.max(hi,data.border); lo=Math.min(lo,pts[0].gsp);
+    var padV=(hi-lo)*0.08||1; hi+=padV; lo-=padV;
+    var ix=X+28, iw=RW-56, iy=pY+72, ih=pH-104;
+    function SX(i){ return ix+iw*(pts.length===1?0.5:i/(pts.length-1)); }
+    function SY(v){ return iy+ih*(1-(v-lo)/(hi-lo)); }
+    ctx.strokeStyle=LINE; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(ix,iy); ctx.lineTo(ix,iy+ih); ctx.lineTo(ix+iw,iy+ih); ctx.stroke();
+    if(data.border>lo&&data.border<hi){
+      ctx.strokeStyle=ACC; ctx.lineWidth=2; ctx.setLineDash([10,8]);
+      ctx.beginPath(); ctx.moveTo(ix,SY(data.border)); ctx.lineTo(ix+iw,SY(data.border)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle=ACC; ctx.font='700 24px '+FAM; ctx.fillText('VIP',ix+6,SY(data.border)-8);
+    }
+    ctx.strokeStyle='#f0f0ee'; ctx.lineWidth=3; ctx.beginPath();
+    pts.forEach(function(p,i){ var px=SX(i), py=SY(p.gsp); if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); });
+    ctx.stroke();
+    var lp=pts[pts.length-1];
+    ctx.fillStyle=ACC; ctx.beginPath(); ctx.arc(SX(pts.length-1),SY(lp.gsp),8,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=MUT; ctx.font='700 24px '+FAM;
+    ctx.fillText(fmtGsp(hi-padV),ix,pY+pH-14);
+    ctx.textAlign='right'; ctx.fillText(fmtGsp(lp.gsp),ix+iw,pY+pH-14); ctx.textAlign='left';
+    y=pY+pH+56;
+  }
+  function barSection(title,rows){
+    if(!rows.length) return;
+    var need=54+rows.length*56+18;
+    if(y+need>1620) return;
+    ctx.fillStyle='#fff'; ctx.font='900 34px '+FAM; ctx.fillText(title,X,y); y+=16;
+    rows.forEach(function(r){
+      y+=40;
+      ctx.fillStyle=MUT; ctx.font='700 28px '+FAM; ctx.fillText(r.lbl,X,y);
+      var bx=X+230, bw=RW-230-240;
+      ctx.fillStyle='#2c2c2c'; roundRectPath(ctx,bx,y-26,bw,30,15); ctx.fill();
+      ctx.fillStyle=r.rate>=0.55?'#f87171':r.rate>=0.45?'#fbbf24':'#60a5fa';
+      if(r.rate>0){ roundRectPath(ctx,bx,y-26,Math.max(30,bw*r.rate),30,15); ctx.fill(); }
+      ctx.fillStyle='#fff'; ctx.font='900 30px '+FAM; ctx.textAlign='right';
+      ctx.fillText(Math.round(r.rate*100)+'% '+r.w+'-'+r.l,W-X,y); ctx.textAlign='left';
+      y+=16;
+    });
+    y+=30;
+  }
+  barSection('自キャラ別 勝率',ana.myRows.slice(0,4));
+  barSection('相性区分別 勝率（外部データ）',ana.muRows);
+  barSection('時間帯別 勝率',ana.timeRows);
+  barSection('曜日別 勝率',ana.dowRows);
+  if(y+60<=1620){
+    ctx.fillStyle=MUT; ctx.font='700 30px '+FAM;
+    ctx.fillText('連勝・連敗： 現在 '+ana.streak.cur+(ana.streak.curT==='W'?'連勝':'連敗')+' ／ 最長連勝 '+ana.streak.maxW+' ／ 最長連敗 '+ana.streak.maxL,X,y+10);
+  }
+  drawShareFooter(ctx,data,X,W);
+  return cv;
+}
+function buildReportCaption(data,ana){
+  var lines=[];
+  lines.push('【戦績分析レポート】'+data.range);
+  lines.push('通算 '+ana.total+'戦 '+ana.w+'勝'+ana.l+'敗・勝率'+(ana.total?Math.round(ana.w/ana.total*1000)/10:0)+'%');
+  lines.push('戦闘力 '+fmtGsp(data.gsp)+'／自己ベスト '+fmtGsp(data.best));
+  lines.push(data.reached?'VIP到達！':'VIPまであと '+fmtGsp(data.diff));
+  if(ana.myRows.length) lines.push('メイン：'+ana.myRows[0].lbl+'（'+ana.myRows[0].n+'戦・勝率'+Math.round(ana.myRows[0].rate*100)+'%）');
+  lines.push('#スマブラSP');
+  return lines.join('\n');
+}
+function openReportShare(){
+  var data=shareData(); if(!data) return;
+  var ana=analysisData(); if(!ana) return;
+  shareMsg.textContent='';
+  data.best=bestGsp(); data.range=matchRangeStr();
+  var cv=drawReportCanvas(data,ana);
+  presentShareCanvas(cv,data,buildReportCaption(data,ana),'smash-report-'+data.dateStr+'.png');
+}
+var btnShareReport=document.getElementById('btnShareReport');
+if(btnShareReport) btnShareReport.addEventListener('click',openReportShare);
 /* ================= Slot (character shuffle) ================= */
 var slotCount=1, slotSpinning=false, slotResults=[], slotPicked=0, slotPreloaded=false;
 var slotReelsEl=document.getElementById('slotReels');
