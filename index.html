@@ -608,6 +608,9 @@ table.mu tr.rowhide{display:none}
 .move-cell img{width:100%;height:auto;display:block;border-radius:6px;background:#000}
 .move-cell .mv-none{font-size:11px;color:var(--muted)}
 .moves-credit{font-size:11px;color:var(--muted);margin-top:10px}
+.mu-oneliner{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--surface2);font-size:14px;font-weight:700;line-height:1.55}
+.mu-oneliner .mu-ol-label{display:inline-block;font-size:11px;font-weight:900;border:1.5px solid currentColor;border-radius:4px;padding:0 6px;margin-right:7px;vertical-align:2px;white-space:nowrap}
+.mu-oneliner.prep{color:var(--muted);font-weight:600}
 .fb-tip-label{display:inline-block;font-size:11px;font-weight:900;border:1.5px solid currentColor;border-radius:4px;padding:0 6px;margin-right:7px;vertical-align:2px;white-space:nowrap}
 .fb-card.fb-tough{background:var(--lose-bg);color:var(--lose)}
 .fb-card.fb-waste{background:var(--up-bg);color:var(--up)}
@@ -4800,10 +4803,19 @@ function openMoves(name){
   sc.onerror=function(){ movesDataLoading=false; movesBody.innerHTML='<p class="none-msg">技データを読み込めませんでした。</p>'; };
   document.head.appendChild(sc);
 }
+/* 相性の一言（キャラ詳細の冒頭）。用意できているキャラだけ文章入りで、
+   他は「準備中」と表示する。 */
+var MU_ONELINER={
+"キングクルール":"有利対面はほぼ無し（やや有利はドンキー・ガノン・デデデ・ルカリオ・Mii剣術の5つだけ）。重い・遅い・復帰が弱いの三重苦を、腹アーマーと王冠・大砲の置きで誤魔化すキャラ。ピカチュウ・カズヤ・スティーブ・ホムヒカ・ゲムウォには特に一方的に苦しい。",
+"ドンキーコング":"やや有利はドクマリ・ガノン・ルカリオ・マック・ガオガエンの5つだけ。掴みで崖まで運んで復帰を狩るのが勝ち筋で、逆に復帰は横回転のみで自分も狩られやすい。ピカチュウ・ジョーカー・スティーブ・ホムヒカ・カズヤあたりがきつい。"
+};
 function renderMoves(name){
   var d=window.MOVES_DATA&&window.MOVES_DATA[name];
   if(!d){ movesBody.innerHTML='<p class="none-msg">このキャラの技データがありません。</p>'; return; }
-  var html='<div class="moves-grid">';
+  var ol=MU_ONELINER[name];
+  var html=ol?('<div class="mu-oneliner"><span class="mu-ol-label">相性の一言</span>'+esc(ol)+'</div>')
+             :'<div class="mu-oneliner prep"><span class="mu-ol-label">相性の一言</span>準備中</div>';
+  html+='<div class="moves-grid">';
   d.moves.forEach(function(mv){
     html+='<div class="move-cell"><div class="mv-name">'+esc(mv[0])+'</div>'
       +'<div class="mv-en">'+esc(mv[1])+'</div>'
