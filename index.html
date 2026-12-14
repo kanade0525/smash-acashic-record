@@ -594,6 +594,20 @@ table.mu tr.rowhide{display:none}
 .fb-card .fb-sub{font-size:12.5px;font-weight:700;opacity:.75;margin-top:2px}
 .fb-card .fb-tip{font-size:14px;font-weight:800;line-height:1.5;margin-top:9px}
 .fb-card .fb-tip[hidden]{display:none}
+.my-filter{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.my-filter button{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.my-filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.my-filter button img.face-sm{width:22px;height:22px}
+#view-guide [data-char]{cursor:pointer}
+.moves-modal{max-height:88vh;display:flex;flex-direction:column}
+.moves-body{overflow-y:auto;padding:4px 2px 10px}
+.moves-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.move-cell{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface2)}
+.move-cell .mv-name{font-size:13px;font-weight:800;line-height:1.35}
+.move-cell .mv-en{font-size:11px;color:var(--muted);line-height:1.3;margin-bottom:6px}
+.move-cell img{width:100%;height:auto;display:block;border-radius:6px;background:#000}
+.move-cell .mv-none{font-size:11px;color:var(--muted)}
+.moves-credit{font-size:11px;color:var(--muted);margin-top:10px}
 .fb-tip-label{display:inline-block;font-size:11px;font-weight:900;border:1.5px solid currentColor;border-radius:4px;padding:0 6px;margin-right:7px;vertical-align:2px;white-space:nowrap}
 .fb-card.fb-tough{background:var(--lose-bg);color:var(--lose)}
 .fb-card.fb-waste{background:var(--up-bg);color:var(--up)}
@@ -876,6 +890,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 
 <section class="trk-sec" id="oppSec" aria-label="相手キャラ別成績">
 <h2>相手キャラ別<button class="help-btn" type="button" data-help="opp" aria-label="相手キャラ別の説明">?</button></h2>
+<div class="my-filter" id="oppFilter" role="group" aria-label="自分のキャラで絞り込み"></div>
 <div id="oppTableWrap"></div>
 <button class="btn see-all-btn" type="button" id="btnSeeAllOpp" hidden>すべて見る</button>
 </section>
@@ -1477,20 +1492,27 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </div>
 <div class="all-view" id="allView" hidden role="dialog" aria-modal="true" aria-label="すべての記録">
 <div class="all-view-inner">
-<div class="all-view-head"><button class="btn" type="button" id="btnAllBack"><span class="ms-ico" aria-hidden="true">arrow_back</span>戻る</button><span class="all-view-title">すべての記録</span></div>
-<section class="trk-sec" aria-label="自分のキャラ別（全件）">
+<div class="all-view-head"><button class="btn" type="button" id="btnAllBack"><span class="ms-ico" aria-hidden="true">arrow_back</span>戻る</button><span class="all-view-title" id="allViewTitle">すべての記録</span></div>
+<section class="trk-sec" id="allSecMy" aria-label="自分のキャラ別（全件）">
 <h2>自分のキャラ別</h2>
 <div id="allMyWrap" style="margin-top:10px"></div>
 </section>
-<section class="trk-sec" aria-label="対戦歴（全件）">
+<section class="trk-sec" id="allSecHist" aria-label="対戦歴（全件）">
 <h2>対戦歴</h2>
+<div class="my-filter" id="histFilter" role="group" aria-label="自分のキャラで絞り込み"></div>
 <div id="allHistWrap"></div>
 </section>
-<section class="trk-sec" aria-label="相手キャラ別（全件）">
+<section class="trk-sec" id="allSecOpp" aria-label="相手キャラ別（全件）">
 <h2>相手キャラ別</h2>
+<div class="my-filter" id="allOppFilter" role="group" aria-label="自分のキャラで絞り込み"></div>
 <div id="allOppWrap"></div>
 </section>
 </div>
+</div>
+<div class="help-backdrop" id="movesBackdrop" hidden></div>
+<div class="help-modal moves-modal" id="movesModal" role="dialog" aria-modal="true" aria-label="技一覧" hidden>
+<div class="help-head"><span id="movesTitle">技一覧</span><button class="btn" type="button" id="movesClose">閉じる</button></div>
+<div class="moves-body" id="movesBody"></div>
 </div>
 <div class="help-backdrop" id="helpBackdrop" hidden></div>
 <div class="help-modal" id="helpModal" role="dialog" aria-modal="true" aria-label="説明" hidden>
@@ -2116,11 +2138,11 @@ function renderMuSection(){
   wrap.innerHTML=html;
 }
 document.getElementById('muMyChange').addEventListener('click',function(){ var w=document.getElementById('muMyGridWrap'); w.hidden=!w.hidden; });
-function faceImgHTML(name){ var u=faceURL(name); return u?('<img class="face-sm" src="'+u+'" alt="" loading="lazy" onerror="this.remove()">'+miiBadgeHTML(name)):''; }
+function faceImgHTML(name){ var u=faceURL(name); return u?('<img class="face-sm" data-char="'+esc(name)+'" src="'+u+'" alt="" loading="lazy" onerror="this.remove()">'+miiBadgeHTML(name)):''; }
 /* History rows are face-first: both fighters shown as face images (name
    kept in alt/title/aria), falling back to the name text only when a
    fighter has no face image. */
-function histCharHTML(name){ var u=faceURL(name); return u?('<span class="hist-face"><img class="face-sm" src="'+u+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.remove()">'+miiBadgeHTML(name)+'</span>'):('<strong class="hist-name">'+esc(name)+'</strong>'); }
+function histCharHTML(name){ var u=faceURL(name); return u?('<span class="hist-face" data-char="'+esc(name)+'"><img class="face-sm" src="'+u+'" alt="'+esc(name)+'" title="'+esc(name)+'" loading="lazy" onerror="this.remove()">'+miiBadgeHTML(name)+'</span>'):('<strong class="hist-name">'+esc(name)+'</strong>'); }
 function setFaceImg(imgEl,name){ var u=faceURL(name); if(u){ imgEl.src=u; imgEl.hidden=false; imgEl.onerror=function(){ imgEl.hidden=true; }; } else { imgEl.hidden=true; }
   /* Mii types: show the type badge next to the shared portrait (the name
      label itself stays hidden while a face is shown). */
@@ -2467,10 +2489,53 @@ var TIPS_OPP={
 "カズヤ":["復帰は横の移動が弱い。崖外で横から当てる","最風神拳のコンボは即死級。掴みと風神の間合いに入らない"],
 "ソラ":["復帰は横Bから上B。横Bを使わせたら崖際で待つ","空中機動力が高く差し返しが強い。置き技で迎撃する"]
 };
+/* 自キャラ専用の一言。相手対策（TIPS_OPP）だけだと一般論に寄るので、
+   自分のキャラの勝ち筋・注意点を混ぜて出す。 */
+var TIPS_MY={
+"デデデ":[
+"ゴルドーは上シフトで崖際に置くのが本命。ぶら下がりにも当たる軌道で圧をかける",
+"吸い込みは崖際の択潰しと、飛び道具キャラへの近づき方として強い。吐き出しは崖外へ",
+"空後は発生こそ遅いが撃墜力は一級品。崖外の相手に置いておくだけで圧になる",
+"上スマは頭の無敵で対空が強い。真上から降りてくる相手にはこれ",
+"ジェットハンマーは崖際の置きと、相手の復帰読みの一点張り。振り回す技じゃない",
+"体重が武器。%でリードされたら無理に攻めず、ゴルドーで相手を動かして差し返す",
+"下強は発生が速くて崖際の2F狩りにも使える。密着の暴れは弱と下強",
+"空上は多段で着地狩りが強い。浮かせたら真下を取る",
+"復帰は上Bの落下に判定あり。崖上から落ちてくる読みをされると弱いので、横から掴む択も混ぜる",
+"ゴルドーは打ち返される前提で置く。返ってきたらシールドか弱で相殺して再設置"
+],
+"キングクルール":[
+"王冠は往復する。投げたら戻り道に相手を誘い込む位置取りを意識する",
+"大砲は崖際の復帰封じが本命。吸い込みで崖際の択も潰せる",
+"腹アーマーは横強・空前・空後・ダッシュ攻撃に付く。差し合いで一方的に勝てる場面を作る",
+"下Bカウンターは飛び道具と復帰狩りに。崖際で構えると相手の択が消える",
+"空下はメテオ。崖外で当てるか、崖際の置きで2Fを狩る",
+"上強は対空と撃墜を兼ねる。浮かせたら真下で待つ",
+"復帰は真下から上がるだけ。崖際で狩られやすいので、横から掴む・早めに上がる択を散らす",
+"弱3段目は撃墜級。密着したら弱を擦る価値がある",
+"横スマはアーマー付きで差し返しが強い。相手の技に合わせて置く",
+"掴みからの下投げは埋め。%が溜まってたら上スマで撃墜まで持っていける"
+],
+"リドリー":[
+"横Bの掴みで崖まで運ぶのが勝ち筋。崖際の地上戦を作る",
+"空前は発生が速くて差し合いが強い。低%は空前で火力を稼ぐ",
+"復帰は角度読みされやすい。早め・遅めを散らして崖際の置きを外す"
+],
+"クッパ":[
+"横Bの掴みは崖際で道連れ択。%リード時は特に圧になる",
+"空Nは着地狩りと暴れに。浮かされたら空Nで降りる",
+"上Bは崖際の暴れと復帰を兼ねる。シールドを固める相手には横B"
+]
+};
+var TIP_ALIAS={"ホムラ":"ホムラ/ヒカリ","ヒカリ":"ホムラ/ヒカリ","ベレト":"ベレト/ベレス","ベレス":"ベレト/ベレス","シモン":"シモン/リヒター","リヒター":"シモン/リヒター","ピーチ":"ピーチ/デイジー","デイジー":"ピーチ/デイジー"};
 function tipFor(my,opp){
-  var pair=TIPS_PAIR[my+'|'+opp];
-  var pool=(pair&&pair.length)?pair:TIPS_OPP[opp];
-  if(!pool||!pool.length) return '';
+  var o=TIP_ALIAS[opp]||opp;
+  var pool=[];
+  var pair=TIPS_PAIR[my+'|'+o];
+  if(pair&&pair.length){ pool=pool.concat(pair,pair); }
+  if(TIPS_MY[my]) pool=pool.concat(TIPS_MY[my]);
+  if(TIPS_OPP[o]) pool=pool.concat(TIPS_OPP[o]);
+  if(!pool.length) return '';
   return pool[Math.floor(Math.random()*pool.length)];
 }
 var toast=document.getElementById('toast'), toastMsg=document.getElementById('toastMsg');
@@ -3008,6 +3073,13 @@ var chartGran='match';
 var seqById={};
 function xVal(p){ return chartGran==='count'?(p.seq!=null?p.seq:(seqById[p.id]||0)):p.ts; }
 function countAxisLbl(p){ return xVal(p)+'戦目'; }
+/* 長く使っていない期間は線で結ばない（試合数で20戦超・試合ごとで3週間超
+   空いたら線を切る）。結ぶと「ずっと戦闘力が変わらなかった」ように見えるため。 */
+function gapBreak(prev,cur){
+  if(chartGran==='count') return (xVal(cur)-xVal(prev))>20;
+  if(chartGran==='match') return (cur.ts-prev.ts)>21*86400000;
+  return false;
+}
 var periodMode='day';
 /* ---- Chart granularity (試合ごと / 日別 / 週別・月曜始まり / 月別) ---- */
 function periodInfoFor(ts,gran){
@@ -3257,7 +3329,7 @@ function renderGspMini(box,byChar,visChars,colorOf,border,makyo1){
     var s='';
     if(border>mn&&border<mx){ var yv=Y(border); s+='<line x1="'+padL+'" y1="'+yv.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yv.toFixed(1)+'" stroke="var(--accent)" stroke-width="1" stroke-dasharray="5 3"/><text x="'+(W-padR)+'" y="'+(yv-3).toFixed(1)+'" font-size="9.5" font-weight="700" fill="var(--accent)" text-anchor="end">VIP '+fmtGsp(border)+'</text>'; }
     if(makyo1>mn&&makyo1<mx){ var ym=Y(makyo1); s+='<line x1="'+padL+'" y1="'+ym.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+ym.toFixed(1)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity="0.8"/><text x="'+(W-padR)+'" y="'+(ym-3).toFixed(1)+'" font-size="9.5" fill="var(--muted)" text-anchor="end">魔境Lv.1</text>'; }
-    if(pts.length>1){ var d=pts.map(function(m,i){return (i?'L':'M')+X(m).toFixed(1)+' '+Y(Number(m.gsp)).toFixed(1);}).join(' '); s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"/>'; }
+    if(pts.length>1){ var d=pts.map(function(m,i){return (i&&!gapBreak(pts[i-1],m)?'L':'M')+X(m).toFixed(1)+' '+Y(Number(m.gsp)).toFixed(1);}).join(' '); s+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"/>'; }
     pts.forEach(function(m,i){ var last=i===pts.length-1; s+='<circle cx="'+X(m).toFixed(1)+'" cy="'+Y(Number(m.gsp)).toFixed(1)+'" r="'+(last?3.6:2)+'" fill="'+col+'"><title>'+esc(c)+' '+esc(pointTitle(m.label,m.ts))+' '+fmtGsp(m.gsp)+'</title></circle>'; });
     s+='<text x="'+padL+'" y="10" font-size="9.5" fill="var(--muted)">最高 '+fmtGsp(dMax)+'</text>';
     s+='<text x="'+padL+'" y="'+(H-3)+'" font-size="9.5" fill="var(--muted)">'+esc(chartGran==='count'?countAxisLbl(pts[0]):axisLabel(pts[0].ts,pts[0].label))+'</text><text x="'+(W-padR)+'" y="'+(H-3)+'" font-size="9.5" fill="var(--muted)" text-anchor="end">'+esc(chartGran==='count'?countAxisLbl(pts[pts.length-1]):axisLabel(pts[pts.length-1].ts,pts[pts.length-1].label))+'</text>';
@@ -3372,7 +3444,7 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
   var series='', labels=[];
   visChars.forEach(function(c){
     var pts=byCharAgg[c], col=colorOf[c];
-    var d=pts.map(function(m,i){return (i?'L':'M')+X(m).toFixed(1)+' '+Y(Number(m.gsp)).toFixed(1);}).join(' ');
+    var d=pts.map(function(m,i){return (i&&!gapBreak(pts[i-1],m)?'L':'M')+X(m).toFixed(1)+' '+Y(Number(m.gsp)).toFixed(1);}).join(' ');
     if(pts.length>1) series+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"/>';
     pts.forEach(function(m,i){
       var last=i===pts.length-1;
@@ -3419,11 +3491,44 @@ function aggTable(key){
   });
   return agg;
 }
+/* 自分のキャラでの絞り込み（相手キャラ別・対戦歴の全件ページ）。
+   '' = すべて。相手キャラ別の勝率は既定では自分の全キャラ合算なので、
+   デデデでの勝率／キンクルでの勝率を見たいときはここで切り替える。 */
+var oppFilterMy='', histFilterMy='';
+function myCharsByCount(){
+  var c={};
+  store.matches.forEach(function(m){ if(m.my) c[m.my]=(c[m.my]||0)+1; });
+  return Object.keys(c).sort(function(a,b){ return c[b]-c[a]; });
+}
+function renderMyFilter(elId,current,onPick){
+  var el=document.getElementById(elId); if(!el) return;
+  var chars=myCharsByCount();
+  if(chars.length<2){ el.innerHTML=''; return; }
+  el.innerHTML='';
+  var all=document.createElement('button'); all.type='button'; all.textContent='すべて';
+  all.setAttribute('aria-pressed',current===''?'true':'false');
+  all.addEventListener('click',function(){ onPick(''); });
+  el.appendChild(all);
+  chars.forEach(function(c){
+    var b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-pressed',current===c?'true':'false');
+    b.innerHTML=faceImgHTML(c)+'<span>'+esc(c)+'</span>';
+    b.addEventListener('click',function(){ onPick(c); });
+    el.appendChild(b);
+  });
+}
 function renderOppTable(){
   var wrap=document.getElementById('oppTableWrap');
   var allWrap=document.getElementById('allOppWrap');
   var seeBtn=document.getElementById('btnSeeAllOpp');
-  var agg=aggTable('opp');
+  renderMyFilter('oppFilter',oppFilterMy,function(c){ oppFilterMy=c; renderOppTable(); });
+  renderMyFilter('allOppFilter',oppFilterMy,function(c){ oppFilterMy=c; renderOppTable(); });
+  var agg={};
+  store.matches.forEach(function(m){
+    if(oppFilterMy&&m.my!==oppFilterMy) return;
+    if(!agg[m.opp])agg[m.opp]={w:0,l:0};
+    if(m.res==='W')agg[m.opp].w++; else agg[m.opp].l++;
+  });
   var rows=Object.keys(agg).map(function(k){ var a=agg[k]; return {k:k,w:a.w,l:a.l,n:a.w+a.l,rate:a.w/(a.w+a.l)}; });
   if(!rows.length){ var nm='<p class="none-msg">まだ記録がありません。</p>'; wrap.innerHTML=nm; if(allWrap)allWrap.innerHTML=nm; if(seeBtn)seeBtn.hidden=true; return; }
   /* Display order: most matches first; ties keep the previous order
@@ -3432,6 +3537,7 @@ function renderOppTable(){
   /* 自分のキャラ×相手キャラごとの負け数（相性タグの判定用） */
   var pair={};
   store.matches.forEach(function(m){
+    if(oppFilterMy&&m.my!==oppFilterMy) return;
     var key=m.my+'\0'+m.opp;
     if(!pair[key]) pair[key]={my:m.my,opp:m.opp,l:0};
     if(m.res==='L') pair[key].l++;
@@ -3552,7 +3658,13 @@ function renderHistory(){
   }
   /* Record tab shows the latest 10 only; the see-all view (#all) lists all. */
   wrap.innerHTML=''; wrap.appendChild(buildHistList(sorted.slice(0,10),function(id){ openEdit(id); }));
-  if(allWrap){ allWrap.innerHTML=''; allWrap.appendChild(buildHistList(sorted,function(id){ pickFromAllView(id); })); }
+  renderMyFilter('histFilter',histFilterMy,function(c){ histFilterMy=c; renderHistory(); });
+  if(allWrap){
+    var allList=histFilterMy?sorted.filter(function(m){return m.my===histFilterMy;}):sorted;
+    allWrap.innerHTML='';
+    if(allList.length) allWrap.appendChild(buildHistList(allList,function(id){ pickFromAllView(id); }));
+    else allWrap.innerHTML='<p class="none-msg">このキャラの記録がありません。</p>';
+  }
   if(seeBtn) seeBtn.hidden=sorted.length<=10;
 }
 /* ===== See-all view (#all) =====
@@ -3563,26 +3675,39 @@ function renderHistory(){
    the on-screen back button does the same. */
 var allViewEl=document.getElementById('allView');
 var allViewShown=false, allViewPushed=false;
-function showAllView(){
-  if(allViewShown||!allViewEl) return; allViewShown=true;
-  allViewEl.hidden=false; allViewEl.scrollTop=0;
-  lockScroll();
+/* すべて見るはページを分ける: #all-hist=対戦歴 / #all-opp=相手キャラ別 /
+   #all-my=自分のキャラ別（旧 #all は対戦歴として扱う） */
+var ALL_PAGES={'all-hist':{sec:'allSecHist',title:'対戦歴（全件）'},'all-opp':{sec:'allSecOpp',title:'相手キャラ別（全件）'},'all-my':{sec:'allSecMy',title:'自分のキャラ別（全件）'},'all':{sec:'allSecHist',title:'対戦歴（全件）'}};
+function showAllView(page){
+  if(!allViewEl) return;
+  var cfg=ALL_PAGES[page]||ALL_PAGES['all-hist'];
+  ['allSecMy','allSecHist','allSecOpp'].forEach(function(id){
+    var el=document.getElementById(id); if(el) el.hidden=(id!==cfg.sec);
+  });
+  var t=document.getElementById('allViewTitle'); if(t) t.textContent=cfg.title;
+  if(!allViewShown){ allViewShown=true; allViewEl.hidden=false; lockScroll(); }
+  allViewEl.scrollTop=0;
 }
 function hideAllView(){
   if(!allViewShown) return; allViewShown=false;
   if(allViewEl) allViewEl.hidden=true;
   unlockScroll();
 }
-function syncAllView(){ if(location.hash==='#all') showAllView(); else hideAllView(); }
+function syncAllView(){
+  var h=location.hash.replace(/^#/,'');
+  if(ALL_PAGES[h]) showAllView(h); else hideAllView();
+}
 window.addEventListener('hashchange',syncAllView);
-function openAllView(){
-  if(location.hash==='#all'){ showAllView(); return; }
+function openAllView(page){
+  page=page||'all-hist';
+  if(location.hash==='#'+page){ showAllView(page); return; }
   allViewPushed=true;
-  location.hash='all';
+  location.hash=page;
 }
 function closeAllView(){
   hideAllView();
-  if(location.hash!=='#all') return;
+  var h=location.hash.replace(/^#/,'');
+  if(!ALL_PAGES[h]) return;
   if(allViewPushed){ allViewPushed=false; history.back(); }
   else{ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){ location.hash=''; } }
 }
@@ -3592,11 +3717,11 @@ function pickFromAllView(id){
   openEdit(id);
 }
 var btnSeeAllHistEl=document.getElementById('btnSeeAllHist');
-if(btnSeeAllHistEl) btnSeeAllHistEl.addEventListener('click',openAllView);
+if(btnSeeAllHistEl) btnSeeAllHistEl.addEventListener('click',function(){ openAllView('all-hist'); });
 var btnSeeAllMyEl=document.getElementById('btnSeeAllMy');
-if(btnSeeAllMyEl) btnSeeAllMyEl.addEventListener('click',openAllView);
+if(btnSeeAllMyEl) btnSeeAllMyEl.addEventListener('click',function(){ openAllView('all-my'); });
 var btnSeeAllOppEl=document.getElementById('btnSeeAllOpp');
-if(btnSeeAllOppEl) btnSeeAllOppEl.addEventListener('click',openAllView);
+if(btnSeeAllOppEl) btnSeeAllOppEl.addEventListener('click',function(){ openAllView('all-opp'); });
 var btnAllBackEl=document.getElementById('btnAllBack');
 if(btnAllBackEl) btnAllBackEl.addEventListener('click',closeAllView);
 syncAllView();
@@ -4646,6 +4771,64 @@ document.querySelectorAll('.card').forEach(function(card){
   det.appendChild(box);
 });
 /* Hitbox GIF lazy-load is handled inside the card tap toggle above (first open sets src). */
+/* ================= 技一覧（データタブでキャラをタップ） =================
+   全技名＋当たり判定GIF（Ultimate Frame Data）。データは
+   assets/moves-data.js を初回タップ時に遅延読み込みする。 */
+var movesModal=document.getElementById('movesModal');
+var movesBackdrop=document.getElementById('movesBackdrop');
+var movesBody=document.getElementById('movesBody');
+var movesTitle=document.getElementById('movesTitle');
+var movesDataLoading=false;
+function closeMoves(){
+  if(movesModal) movesModal.hidden=true;
+  if(movesBackdrop) movesBackdrop.hidden=true;
+  unlockScroll();
+}
+function openMoves(name){
+  if(!movesModal) return;
+  movesTitle.textContent=name+'の技一覧';
+  movesModal.hidden=false;
+  if(movesBackdrop) movesBackdrop.hidden=false;
+  lockScroll();
+  if(window.MOVES_DATA){ renderMoves(name); return; }
+  movesBody.innerHTML='<p class="none-msg">読み込み中…</p>';
+  if(movesDataLoading) return;
+  movesDataLoading=true;
+  var sc=document.createElement('script');
+  sc.src='assets/moves-data.js';
+  sc.onload=function(){ movesDataLoading=false; renderMoves(name); };
+  sc.onerror=function(){ movesDataLoading=false; movesBody.innerHTML='<p class="none-msg">技データを読み込めませんでした。</p>'; };
+  document.head.appendChild(sc);
+}
+function renderMoves(name){
+  var d=window.MOVES_DATA&&window.MOVES_DATA[name];
+  if(!d){ movesBody.innerHTML='<p class="none-msg">このキャラの技データがありません。</p>'; return; }
+  var html='<div class="moves-grid">';
+  d.moves.forEach(function(mv){
+    html+='<div class="move-cell"><div class="mv-name">'+esc(mv[0])+'</div>'
+      +'<div class="mv-en">'+esc(mv[1])+'</div>'
+      +(mv[2]?'<img loading="lazy" decoding="async" alt="'+esc(mv[0])+'の当たり判定" src="https://ultimateframedata.com/hitboxes/'+esc(mv[2])+'" onerror="this.outerHTML=\'<div class=&quot;mv-none&quot;>GIFなし</div>\'">':'<div class="mv-none">GIFなし</div>')
+      +'</div>';
+  });
+  html+='</div><p class="moves-credit">当たり判定GIF：<a href="https://ultimateframedata.com/'+esc(d.slug)+'" target="_blank" rel="noopener">Ultimate Frame Data</a></p>';
+  movesBody.innerHTML=html;
+  movesBody.scrollTop=0;
+}
+var movesCloseBtn=document.getElementById('movesClose');
+if(movesCloseBtn) movesCloseBtn.addEventListener('click',closeMoves);
+if(movesBackdrop) movesBackdrop.addEventListener('click',closeMoves);
+/* ずらし等のカードのキャラ名テキストもタップ対象にする */
+document.querySelectorAll('#view-guide .card .char').forEach(function(el){
+  var n=(el.textContent||'').trim();
+  if(FIGHTERS.indexOf(n)>=0) el.setAttribute('data-char',n);
+});
+if(viewGuide) viewGuide.addEventListener('click',function(e){
+  var t=e.target.closest?e.target.closest('[data-char]'):null;
+  if(!t) return;
+  var name=t.getAttribute('data-char');
+  if(name) openMoves(name);
+});
+
 /* ================= Share card (Stories 1080x1920) ================= */
 var shareBlob=null, shareFile=null, shareCaptionText='';
 var shareModal=document.getElementById('shareModal');
@@ -4831,6 +5014,19 @@ function openShare(){
 }
 function downloadShare(){
   if(!shareBlob){ shareMsg.textContent='画像を準備中です。もう一度お試しください。'; return; }
+  /* iOSでは <a download> がプレビュー表示になるだけなので、共有シート
+     （「画像を保存」がある）を優先する。 */
+  if(shareFile&&navigator.canShare&&navigator.share){
+    var ok=false; try{ ok=navigator.canShare({files:[shareFile]}); }catch(e){ ok=false; }
+    if(ok){
+      navigator.share({files:[shareFile]}).then(function(){ shareMsg.textContent='保存できました。'; })
+        .catch(function(err){ if(err&&err.name!=='AbortError') saveShareByDownload(); });
+      return;
+    }
+  }
+  saveShareByDownload();
+}
+function saveShareByDownload(){
   var a=document.createElement('a');
   a.href=URL.createObjectURL(shareBlob);
   a.download=(shareFile?shareFile.name:'smash-vip-share.png');
@@ -4853,7 +5049,8 @@ if(btnDoShare) btnDoShare.addEventListener('click',function(){
     var payload={files:[shareFile]};
     var ok=false; try{ ok=navigator.canShare(payload); }catch(e){ ok=false; }
     if(ok&&navigator.share){
-      navigator.share({files:[shareFile],text:text}).then(function(){ shareMsg.textContent='共有しました。'; }).catch(function(err){ if(err&&err.name!=='AbortError') downloadShare(); });
+      var payload2={files:[shareFile],text:text}; var ok2=false; try{ ok2=navigator.canShare(payload2); }catch(e){ ok2=false; }
+      navigator.share(ok2?payload2:{files:[shareFile]}).then(function(){ shareMsg.textContent='共有しました。'; }).catch(function(err){ if(err&&err.name!=='AbortError') downloadShare(); });
       return;
     }
   }
