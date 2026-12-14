@@ -75,10 +75,10 @@ h1 .help-btn{width:22px;height:22px;font-size:11px;margin-left:6px;vertical-alig
 .info li+li{margin-top:3px}
 /* Controls */
 .controls{position:sticky;top:0;z-index:30;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
-.search{width:100%;min-height:48px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:0 12px;font-size:16px;font-family:inherit}
+.search{width:100%;min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:0 12px;font-size:16px;font-family:inherit}
 .search:focus{outline:2px solid var(--accent);outline-offset:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{min-height:40px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.chips{display:flex;flex-wrap:nowrap;gap:6px;margin-top:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{min-height:32px;padding:4px 11px;white-space:nowrap;flex:0 0 auto;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .count-line{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 /* Cards as dense list rows */
@@ -552,9 +552,9 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .slot-spin:disabled{opacity:.45;cursor:not-allowed}
 .slot-use{width:100%;min-height:52px;margin-top:8px}
 /* ===== Data sub-switch (inside データ tab) ===== */
-.sub-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.sub-switch{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
 table.mu td.cmd{font-weight:800;white-space:nowrap}
-.sub-switch button{min-height:46px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;padding:4px 2px}
+.sub-switch button{min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer;padding:2px 0;white-space:nowrap;overflow:hidden}
 .sub-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .data-sec{margin-top:14px}
 .data-sec>h3{font-size:15px;font-weight:900;margin:18px 0 8px}
@@ -943,7 +943,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <button type="button" data-sub="dodge" aria-pressed="false">回避</button>
 <button type="button" data-sub="grab" aria-pressed="false">掴み</button>
 <button type="button" data-sub="mu" aria-pressed="false">相性</button>
-<button type="button" data-sub="tech" aria-pressed="false">コマンド・テク</button>
+<button type="button" data-sub="tech" aria-pressed="false">コマンド</button>
 </div>
 <input class="search" id="search" type="search" placeholder="キャラ名・技名で検索（例：デデデ、掴み、2F）" aria-label="キャラ名・技名で検索">
 <div class="chips" id="chipRow" role="group" aria-label="グループで絞り込み">
