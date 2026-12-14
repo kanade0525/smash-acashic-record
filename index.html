@@ -4835,10 +4835,15 @@ document.querySelectorAll('#view-guide .card .char').forEach(function(el){
   if(FIGHTERS.indexOf(n)>=0) el.setAttribute('data-char',n);
 });
 if(viewGuide) viewGuide.addEventListener('click',function(e){
-  var t=e.target.closest?e.target.closest('[data-char]'):null;
-  if(!t) return;
-  var name=t.getAttribute('data-char');
-  if(name) openMoves(name);
+  if(!e.target.closest) return;
+  var t=e.target.closest('[data-char]');
+  if(t){ var name=t.getAttribute('data-char'); if(name) openMoves(name); return; }
+  /* 相性表の行全体もタップ対象（顔だけだと小さい） */
+  var tr=e.target.closest('tr[data-search]');
+  if(tr){
+    var n=(tr.getAttribute('data-search')||'').split(' ')[0];
+    if(FIGHTERS.indexOf(n)>=0) openMoves(n);
+  }
 });
 
 /* ================= Share card (Stories 1080x1920) ================= */
