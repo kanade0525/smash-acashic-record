@@ -2563,7 +2563,11 @@ function showFeedback(m){
   fbMain.textContent=main;
   var fbPrev=(m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='')?prevGspFor(m.my,m.id):null;
   var fbDiff=(fbPrev!==null)?'（前回比 '+fmtDiff(Number(m.gsp)-fbPrev)+'）':'';
-  fbSub.textContent=m.my+' vs '+m.opp+(mt!==null?'（'+muLabel(mt)+'対面）':'')+(m.gsp!==null&&m.gsp!==undefined&&m.gsp!==''?'／戦闘力 '+fmtGsp(m.gsp)+fbDiff:'');
+  var pairW=0,pairL=0;
+  store.matches.forEach(function(x){ if(x.my===m.my&&x.opp===m.opp){ if(x.res==='W')pairW++; else pairL++; } });
+  var pairN=pairW+pairL;
+  var pairTxt=pairN?('／対面 '+pairN+'戦'+pairW+'勝'+pairL+'敗・'+Math.round(pairW/pairN*100)+'%'):'';
+  fbSub.textContent=m.my+' vs '+m.opp+(mt!==null?'（'+muLabel(mt)+'対面）':'')+pairTxt+(m.gsp!==null&&m.gsp!==undefined&&m.gsp!==''?'／戦闘力 '+fmtGsp(m.gsp)+fbDiff:'');
   var tip=tipFor(m.my,m.opp);
   if(tip){ fbTipText.textContent=tip; fbTip.hidden=false; } else { fbTip.hidden=true; fbTipText.textContent=''; }
   clearTimeout(fbTimer);
