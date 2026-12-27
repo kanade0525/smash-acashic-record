@@ -194,7 +194,9 @@ footer li+li{margin-top:5px}
 .pick-card .pick-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
 .pick-card .face-sm{width:64px;height:40px}
 .pick-card .pick-name:empty{display:none}
-.fbtn .weak-tag{position:absolute;left:0;right:0;bottom:0;background:rgba(200,30,45,.92);color:#fff;font-size:10.5px;font-weight:900;padding:2px 0;letter-spacing:.02em}
+.fbtn .pair-tag{position:absolute;left:0;right:0;bottom:0;color:#fff;font-size:10.5px;font-weight:900;padding:2px 0;letter-spacing:.02em}
+.fbtn .pair-tag.strong{background:rgba(185,28,28,.94)}
+.fbtn .pair-tag.weak{background:rgba(29,78,216,.94)}
 .pick-card .pick-chev{margin-left:auto;font-size:20px;color:var(--muted);transition:transform .15s ease;flex-shrink:0}
 .pick-card.open .pick-chev{transform:rotate(180deg)}
 .pick-card:active{opacity:.7}
@@ -2190,7 +2192,7 @@ function makeTile(name, selected, onPick, badge){
     tag.style.background=(FIGHTER_ICON[name]||{}).c||'';
     tw.appendChild(tag);
   }
-  if(badge){ var wt=document.createElement('span'); wt.className='weak-tag'; wt.textContent=badge; tw.appendChild(wt); }
+  if(badge){ var wt=document.createElement('span'); wt.className='pair-tag '+badge.cls; wt.textContent=badge.text; tw.appendChild(wt); }
   var lb=document.createElement('span'); lb.className='fname'; lb.textContent=name;
   b.appendChild(tw); b.appendChild(lb);
   b.addEventListener('click',function(){ onPick(name); });
@@ -2594,10 +2596,13 @@ function pairRecord(my,opp){
   store.matches.forEach(function(m){ if(m.my===my&&m.opp===opp){ if(m.res==='W')w++; else l++; } });
   return {w:w,l:l,n:w+l,rate:(w+l)?w/(w+l):null};
 }
-function weakBadge(opp){
-  if(!store.myChar) return '';
+function pairBadge(opp){
+  if(!store.myChar) return null;
   var p=pairRecord(store.myChar,opp);
-  return (p.n>=5&&p.rate<=0.4)?('苦手 '+Math.round(p.rate*100)+'%'):'';
+  if(p.n<5) return null;
+  if(p.rate>=0.6) return {cls:'strong',text:'得意 '+Math.round(p.rate*100)+'%'};
+  if(p.rate<=0.4) return {cls:'weak',text:'苦手 '+Math.round(p.rate*100)+'%'};
+  return null;
 }
 function buildGrid(el, selected, onPick, badgeFn){
   el.innerHTML='';
@@ -2642,9 +2647,9 @@ function renderPickers(){
   if(rec.length>=2){
     recentWrap.hidden=false;
     recentGrid.innerHTML='';
-    rec.forEach(function(name){ recentGrid.appendChild(makeTile(name, selOpp, pickOpp, weakBadge(name))); });
+    rec.forEach(function(name){ recentGrid.appendChild(makeTile(name, selOpp, pickOpp, pairBadge(name))); });
   } else recentWrap.hidden=true;
-  buildGrid(oppGrid, selOpp, pickOpp, weakBadge);
+  buildGrid(oppGrid, selOpp, pickOpp, pairBadge);
   var ready = !!selOpp && !!store.myChar;
   btnWin.disabled = btnLose.disabled = !selOpp;
   var bsp=document.getElementById('btnSavePending'); if(bsp) bsp.disabled=!ready;
@@ -4880,7 +4885,10 @@ function shareData(){
   var d=new Date();
   var dateStr=d.getFullYear()+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+('0'+d.getDate()).slice(-2);
   var dateJa=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
-  return {gsp:gsp,border:border,diff:diff,reached:diff<=0,rank:info.cur.n,est:est,total:ms.length,w:w,l:l,rate:rate,myChar:myChar,latestOpp:latestOpp,latestRes:latestRes,dateStr:dateStr,dateJa:dateJa};
+  var series=ms.filter(function(m){return m.my===myChar&&m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';})
+    .slice().sort(function(a2,b2){return a2.ts-b2.ts||a2.id-b2.id;})
+    .map(function(m){return {ts:m.ts,gsp:Number(m.gsp),res:m.res};});
+  return {gsp:gsp,border:border,diff:diff,reached:diff<=0,rank:info.cur.n,est:est,total:ms.length,w:w,l:l,rate:rate,myChar:myChar,dateStr:dateStr,dateJa:dateJa,series:series};
 }
 function roundRectPath(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function fitFont(ctx,text,maxW,base,weight,family){ var s=base; ctx.font=weight+' '+s+'px '+family; while(ctx.measureText(text).width>maxW&&s>28){ s-=4; ctx.font=weight+' '+s+'px '+family; } return s; }
@@ -4916,89 +4924,127 @@ function drawShareCanvas(data,imgs){
   ctx.fillStyle='#111111'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle=ACC; ctx.fillRect(0,0,W,14);
   var X=84, RW=W-X*2;
-  /* header */
   ctx.fillStyle=MUT; ctx.font='700 34px '+FAM; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
-  ctx.fillText(data.dateStr,X,108);
-  ctx.textAlign='right'; ctx.fillText('オンライン',W-X,108); ctx.textAlign='left';
-  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,140); ctx.lineTo(W-X,140); ctx.stroke();
-  /* character hero */
-  var HX=X, HY=164, HW=RW, HH=376;
+  ctx.fillText(data.dateStr,X,104);
+  ctx.textAlign='right'; ctx.fillText('オンライン',W-X,104); ctx.textAlign='left';
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,134); ctx.lineTo(W-X,134); ctx.stroke();
+  /* character hero (compact) */
+  var HX=X, HY=156, HW=RW, HH=292;
   var meta=data.myChar?(FIGHTER_ICON[data.myChar]||null):null;
   ctx.fillStyle=meta?meta.c:'#262626'; roundRectPath(ctx,HX,HY,HW,HH,20); ctx.fill();
-  if(imgs.my){
-    drawCover(ctx,imgs.my,HX,HY,HW,HH,20);
-  } else if(data.myChar){
-    ctx.fillStyle='rgba(0,0,0,.28)'; ctx.font='900 220px '+FAM; ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(imgs.my){ drawCover(ctx,imgs.my,HX,HY,HW,HH,20); }
+  else if(data.myChar){
+    ctx.fillStyle='rgba(0,0,0,.28)'; ctx.font='900 180px '+FAM; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(miiInitial(data.myChar),HX+HW/2,HY+HH/2+8);
     ctx.textAlign='left'; ctx.textBaseline='alphabetic';
   }
-  /* hero shade + labels */
-  var grad=ctx.createLinearGradient(0,HY+HH-190,0,HY+HH);
+  var grad=ctx.createLinearGradient(0,HY+HH-160,0,HY+HH);
   grad.addColorStop(0,'rgba(0,0,0,0)'); grad.addColorStop(1,'rgba(0,0,0,.78)');
   ctx.save(); roundRectPath(ctx,HX,HY,HW,HH,20); ctx.clip(); ctx.fillStyle=grad; ctx.fillRect(HX,HY,HW,HH); ctx.restore();
   ctx.strokeStyle='rgba(255,255,255,.22)'; ctx.lineWidth=2; roundRectPath(ctx,HX,HY,HW,HH,20); ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='700 28px '+FAM; ctx.fillText('使用キャラ',HX+32,HY+HH-104);
-  if(data.myChar){ ctx.fillStyle='#fff'; fitFont(ctx,data.myChar,HW-64,60,'900',FAM); ctx.fillText(data.myChar,HX+32,HY+HH-36); }
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='700 28px '+FAM; ctx.fillText('使用キャラ',HX+32,HY+HH-96);
+  if(data.myChar){ ctx.fillStyle='#fff'; fitFont(ctx,data.myChar,HW-64,58,'900',FAM); ctx.fillText(data.myChar,HX+32,HY+HH-34); }
   /* GSP */
-  ctx.fillStyle=MUT; ctx.font='700 36px '+FAM; ctx.fillText('現在の戦闘力',X,632);
+  var y=HY+HH+72;
+  ctx.fillStyle=MUT; ctx.font='700 36px '+FAM; ctx.fillText('現在の戦闘力',X,y);
   var gspStr=fmtGsp(data.gsp);
-  ctx.fillStyle='#fff'; fitFont(ctx,gspStr,RW,126,'900',FAM); ctx.fillText(gspStr,X,742);
-  /* rank pill */
-  var rankText=data.rank;
-  ctx.font='900 40px '+FAM; var tw=ctx.measureText(rankText).width;
-  var pw=tw+56, ph=68, px=X, py=774;
-  ctx.fillStyle=data.reached?ACC:'#262626'; roundRectPath(ctx,px,py,pw,ph,34); ctx.fill();
+  ctx.fillStyle='#fff'; fitFont(ctx,gspStr,RW,118,'900',FAM); ctx.fillText(gspStr,X,y+108);
+  y+=140;
+  ctx.font='900 38px '+FAM; var tw=ctx.measureText(data.rank).width;
+  var pw=tw+52, ph=64;
+  ctx.fillStyle=data.reached?ACC:'#262626'; roundRectPath(ctx,X,y,pw,ph,32); ctx.fill();
   if(!data.reached){ ctx.strokeStyle='#4a4a48'; ctx.lineWidth=2; ctx.stroke(); }
-  ctx.fillStyle='#fff'; ctx.textBaseline='middle'; ctx.fillText(rankText,px+28,py+ph/2+2); ctx.textBaseline='alphabetic';
-  /* progress */
+  ctx.fillStyle='#fff'; ctx.textBaseline='middle'; ctx.fillText(data.rank,X+26,y+ph/2+2); ctx.textBaseline='alphabetic';
+  y+=ph+44;
   var ratio=Math.max(0,Math.min(1,data.gsp/data.border));
-  var barY=894; ctx.fillStyle='#2c2c2c'; roundRectPath(ctx,X,barY,RW,18,9); ctx.fill();
-  ctx.fillStyle=ACC; if(ratio>0){ roundRectPath(ctx,X,barY,Math.max(18,RW*ratio),18,9); ctx.fill(); }
+  ctx.fillStyle='#2c2c2c'; roundRectPath(ctx,X,y,RW,18,9); ctx.fill();
+  ctx.fillStyle=ACC; if(ratio>0){ roundRectPath(ctx,X,y,Math.max(18,RW*ratio),18,9); ctx.fill(); }
+  y+=62;
   ctx.fillStyle=MUT; ctx.font='700 30px '+FAM;
-  ctx.fillText('VIPボーダー '+fmtGsp(data.border),X,960);
-  ctx.textAlign='right'; ctx.fillText(Math.floor(ratio*100)+'%',W-X,960); ctx.textAlign='left';
-  /* diff block */
+  ctx.fillText('VIPボーダー '+fmtGsp(data.border),X,y);
+  ctx.textAlign='right'; ctx.fillText(Math.floor(ratio*100)+'%',W-X,y); ctx.textAlign='left';
+  y+=78;
   if(data.reached){
-    ctx.fillStyle=ACC; ctx.font='900 92px '+FAM; ctx.fillText('VIP到達',X,1112);
-    ctx.fillStyle='#fff'; ctx.font='700 42px '+FAM; ctx.fillText('ボーダーを '+fmtGsp(-data.diff)+' 上回っています',X,1188);
+    ctx.fillStyle=ACC; ctx.font='900 84px '+FAM; ctx.fillText('VIP到達',X,y+70);
+    ctx.fillStyle='#fff'; ctx.font='700 40px '+FAM; ctx.fillText('ボーダーを '+fmtGsp(-data.diff)+' 上回っています',X,y+140);
+    y+=176;
   }else{
-    ctx.fillStyle=MUT; ctx.font='700 36px '+FAM; ctx.fillText('VIPまであと',X,1064);
+    ctx.fillStyle=MUT; ctx.font='700 34px '+FAM; ctx.fillText('VIPまであと',X,y);
     var diffStr=fmtGsp(data.diff);
-    ctx.fillStyle='#fff'; fitFont(ctx,diffStr,RW,112,'900',FAM); ctx.fillText(diffStr,X,1176);
+    ctx.fillStyle='#fff'; fitFont(ctx,diffStr,RW,100,'900',FAM); ctx.fillText(diffStr,X,y+100);
+    y+=100;
     if(data.est){
       var wt=(data.est.lo===data.est.hi)?('あと約'+data.est.lo+'勝'):('あと約'+data.est.lo+'〜'+data.est.hi+'勝');
-      ctx.fillStyle=ACC; ctx.font='900 56px '+FAM; ctx.fillText(wt,X,1256);
-      ctx.fillStyle=MUT; ctx.font='600 30px '+FAM; ctx.fillText('連勝した場合の目安',X,1300);
+      ctx.fillStyle=ACC; ctx.font='900 52px '+FAM; ctx.fillText(wt,X,y+72);
+      ctx.fillStyle=MUT; ctx.font='600 28px '+FAM; ctx.fillText('連勝した場合の目安',X,y+116);
+      y+=116;
     }
   }
   /* stats row */
-  var sy=1436;
-  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,sy-72); ctx.lineTo(W-X,sy-72); ctx.stroke();
+  y+=64;
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,y-44); ctx.lineTo(W-X,y-44); ctx.stroke();
   var cols=[{k:'通算',v:data.total+'戦'},{k:'勝敗',v:data.w+'勝 '+data.l+'敗'},{k:'勝率',v:(data.total?data.rate+'%':'—')}];
   var cw=RW/3;
   cols.forEach(function(c,i){
     var cx=X+cw*i;
-    if(i>0){ ctx.strokeStyle=LINE; ctx.beginPath(); ctx.moveTo(cx-18,sy-36); ctx.lineTo(cx-18,sy+96); ctx.stroke(); }
-    ctx.fillStyle=MUT; ctx.font='700 30px '+FAM; ctx.fillText(c.k,cx,sy);
-    ctx.fillStyle='#fff'; fitFont(ctx,c.v,cw-28,52,'900',FAM); ctx.fillText(c.v,cx,sy+72);
+    if(i>0){ ctx.strokeStyle=LINE; ctx.beginPath(); ctx.moveTo(cx-18,y-8); ctx.lineTo(cx-18,y+104); ctx.stroke(); }
+    ctx.fillStyle=MUT; ctx.font='700 30px '+FAM; ctx.fillText(c.k,cx,y+28);
+    ctx.fillStyle='#fff'; fitFont(ctx,c.v,cw-28,50,'900',FAM); ctx.fillText(c.v,cx,y+100);
   });
-  /* latest opponent */
-  var oy=1568;
-  if(data.latestOpp){
-    var oMeta=FIGHTER_ICON[data.latestOpp]||null;
-    ctx.fillStyle=oMeta?oMeta.c:'#262626'; roundRectPath(ctx,X,oy,132,80,10); ctx.fill();
-    if(imgs.opp){ drawCover(ctx,imgs.opp,X,oy,132,80,10); }
-    else { ctx.fillStyle='rgba(0,0,0,.3)'; ctx.font='900 44px '+FAM; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(miiInitial(data.latestOpp),X+66,oy+42); ctx.textAlign='left'; ctx.textBaseline='alphabetic'; }
-    ctx.fillStyle=MUT; ctx.font='700 28px '+FAM; ctx.fillText('直近の相手',X+156,oy+34);
-    var oppLine=data.latestOpp+(data.latestRes?('　'+(data.latestRes==='W'?'勝ち':'負け')):'');
-    ctx.fillStyle='#fff'; fitFont(ctx,oppLine,RW-156,40,'900',FAM); ctx.fillText(oppLine,X+156,oy+76);
+  y+=156;
+  /* GSP trend graph for the character */
+  var pts=data.series||[];
+  ctx.fillStyle=MUT; ctx.font='700 32px '+FAM;
+  ctx.fillText('戦闘力の推移'+(data.myChar?('（'+data.myChar+'・'+pts.length+'戦）'):''),X,y);
+  y+=28;
+  var GX=X, GY=y, GW=RW, GH=H-GY-72;
+  ctx.fillStyle='#1a1a1a'; roundRectPath(ctx,GX,GY,GW,GH,16); ctx.fill();
+  ctx.strokeStyle=LINE; ctx.lineWidth=2; roundRectPath(ctx,GX,GY,GW,GH,16); ctx.stroke();
+  if(pts.length>=2){
+    var padL=118,padR=28,padT=44,padB=48;
+    var vals=pts.map(function(p){return p.gsp;});
+    var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+    var lo=Math.min(mn,data.border), hi=Math.max(mx,data.border);
+    if(hi===lo){ hi+=100000; lo-=100000; }
+    var vpad=(hi-lo)*0.08; lo-=vpad; hi+=vpad;
+    var PX=function(i){ return GX+padL+(GW-padL-padR)*(pts.length===1?0.5:i/(pts.length-1)); };
+    var PY=function(v){ return GY+padT+(GH-padT-padB)*(1-(v-lo)/(hi-lo)); };
+    ctx.font='600 24px '+FAM;
+    for(var gi=0;gi<=3;gi++){
+      var gv=lo+(hi-lo)*gi/3, gy=PY(gv);
+      ctx.strokeStyle='rgba(255,255,255,.09)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(GX+padL,gy); ctx.lineTo(GX+GW-padR,gy); ctx.stroke();
+      ctx.fillStyle=MUT; ctx.textAlign='right'; ctx.fillText(Math.round(gv/10000).toLocaleString('ja-JP')+'万',GX+padL-12,gy+8); ctx.textAlign='left';
+    }
+    /* VIP border dashed */
+    var yVip=PY(data.border);
+    ctx.strokeStyle=ACC; ctx.lineWidth=2; ctx.setLineDash([10,7]);
+    ctx.beginPath(); ctx.moveTo(GX+padL,yVip); ctx.lineTo(GX+GW-padR,yVip); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=ACC; ctx.font='700 26px '+FAM; ctx.textAlign='right';
+    ctx.fillText('VIP '+fmtGsp(data.border),GX+GW-padR,yVip-12); ctx.textAlign='left';
+    /* line + area */
+    ctx.beginPath();
+    pts.forEach(function(p,i){ if(i===0)ctx.moveTo(PX(i),PY(p.gsp)); else ctx.lineTo(PX(i),PY(p.gsp)); });
+    ctx.strokeStyle='#fff'; ctx.lineWidth=4; ctx.lineJoin='round'; ctx.stroke();
+    ctx.lineTo(PX(pts.length-1),GY+GH-padB); ctx.lineTo(PX(0),GY+GH-padB); ctx.closePath();
+    ctx.fillStyle='rgba(239,68,68,.16)'; ctx.fill();
+    /* best + latest points */
+    var bi=vals.indexOf(mx);
+    ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(PX(bi),PY(mx),9,0,Math.PI*2); ctx.fill();
+    ctx.font='700 26px '+FAM; ctx.fillStyle='#fbbf24';
+    ctx.textAlign=PX(bi)>GX+GW-260?'right':'left';
+    ctx.fillText('最高 '+fmtGsp(mx),PX(bi)+(PX(bi)>GX+GW-260?-16:16),PY(mx)-16); ctx.textAlign='left';
+    var li=pts.length-1;
+    ctx.fillStyle=ACC; ctx.beginPath(); ctx.arc(PX(li),PY(pts[li].gsp),11,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle=MUT; ctx.font='600 24px '+FAM;
+    ctx.fillText('1戦目',GX+padL,GY+GH-14);
+    ctx.textAlign='right'; ctx.fillText(pts.length+'戦目',GX+GW-padR,GY+GH-14); ctx.textAlign='left';
+  }else{
+    ctx.fillStyle=MUT; ctx.font='700 30px '+FAM; ctx.textAlign='center';
+    ctx.fillText('戦闘力つきの記録が2戦以上でグラフが出ます',GX+GW/2,GY+GH/2); ctx.textAlign='left';
   }
-  /* footer */
-  ctx.strokeStyle=LINE; ctx.beginPath(); ctx.moveTo(X,1696); ctx.lineTo(W-X,1696); ctx.stroke();
-  ctx.fillStyle='#fff'; ctx.font='900 40px '+FAM; ctx.fillText('スマッシュアカシックレコード',X,1772);
-  ctx.fillStyle=MUT; ctx.font='600 28px '+FAM;
-  ctx.fillText(data.dateJa,X,1824);
-  ctx.fillText('VIPボーダーはクマメイト推定値',X,1868);
   return cv;
 }
 function buildCaption(data){
@@ -5013,7 +5059,6 @@ function buildCaption(data){
   }
   if(data.total) lines.push('通算 '+data.total+'戦 '+data.w+'勝'+data.l+'敗・勝率'+data.rate+'%');
   if(data.myChar) lines.push('使用キャラ：'+data.myChar);
-  if(data.latestOpp) lines.push('直近の相手：'+data.latestOpp+(data.latestRes?('（'+(data.latestRes==='W'?'勝ち':'負け')+'）'):''));
   lines.push('#スマブラSP');
   return lines.join('\n');
 }
