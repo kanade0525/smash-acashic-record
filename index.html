@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="description" content="スマブラSPの戦績記録ページ。キャラ別の戦闘力と前回比、VIPボーダーまでの距離、対戦待ち、写真OCR登録、相手キャラ別ティップス、ずらし・崖つかまり・回避・掴み・相性・コマンドのデータ参照まで。">
+<meta name="description" content="スマブラSPの戦績記録ページ。キャラ別の戦闘力と前回比、VIPボーダーまでの距離、写真OCR登録、相手キャラ別ティップス、ずらし・崖つかまり・回避・掴み・相性・コマンドのデータ参照まで。">
 <link rel="canonical" href="https://kanade0525.github.io/smash-acashic-record/">
 <meta property="og:title" content="スマッシュアカシックレコード｜戦績記録・VIPボーダー・ずらし・崖つかまり・回避・掴み・相性データ">
-<meta property="og:description" content="スマブラSPの戦績記録ページ。キャラ別の戦闘力と前回比、VIPボーダーまでの距離、対戦待ち、写真OCR登録、相手キャラ別ティップス、ずらし・崖つかまり・回避・掴み・相性・コマンドのデータ参照まで。">
+<meta property="og:description" content="スマブラSPの戦績記録ページ。キャラ別の戦闘力と前回比、VIPボーダーまでの距離、写真OCR登録、相手キャラ別ティップス、ずらし・崖つかまり・回避・掴み・相性・コマンドのデータ参照まで。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kanade0525.github.io/smash-acashic-record/">
 <meta property="og:image" content="https://kanade0525.github.io/smash-acashic-record/assets/favicon.svg">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="スマッシュアカシックレコード｜戦績記録・VIPボーダー・ずらし・崖つかまり・回避・掴み・相性データ">
-<meta name="twitter:description" content="スマブラSPの戦績記録ページ。キャラ別の戦闘力と前回比、VIPボーダーまでの距離、対戦待ち、写真OCR登録、相手キャラ別ティップス、ずらし・崖つかまり・回避・掴み・相性・コマンドのデータ参照まで。">
+<meta name="twitter:description" content="スマブラSPの戦績記録ページ。キャラ別の戦闘力と前回比、VIPボーダーまでの距離、写真OCR登録、相手キャラ別ティップス、ずらし・崖つかまり・回避・掴み・相性・コマンドのデータ参照まで。">
 <meta name="twitter:image" content="https://kanade0525.github.io/smash-acashic-record/assets/favicon.svg">
 <meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
@@ -179,7 +179,15 @@ footer li+li{margin-top:5px}
 @keyframes voiceRing{0%{transform:scale(.82);opacity:1}100%{transform:scale(1.18);opacity:0}}
 @media(prefers-reduced-motion:reduce){.voice-mic.listening::after{animation:none}}
 @keyframes voiceBlink{0%,100%{opacity:1}50%{opacity:.25}}
-.pick-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+/* 自分／相手はタブとして見せる：開いている側だけ白く浮かせ、下にアクセント線 */
+.pick-row{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pick-row .pick-card{border:0;border-radius:0;background:var(--surface2);opacity:.55;position:relative;padding:11px 10px}
+.pick-row .pick-card+.pick-card{border-left:1px solid var(--line)}
+.pick-row .pick-card.open{background:var(--ink);color:var(--bg);opacity:1}
+.pick-row .pick-card.open::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--accent)}
+.pick-row .pick-card.open .pick-lbl{background:var(--bg);color:var(--ink)}
+.pick-row .pick-card.opp.open .pick-lbl{background:var(--accent);color:#fff}
+.pick-row .pick-card.open .pick-chev{color:var(--bg)}
 .pick-card{display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;cursor:pointer;text-align:left;min-width:0;-webkit-tap-highlight-color:transparent}
 .pick-card .pick-lbl{font-size:11px;font-weight:900;color:var(--bg);background:var(--ink);border-radius:4px;padding:3px 6px;flex-shrink:0}
 .pick-card.opp .pick-lbl{background:var(--accent);color:#fff}
@@ -783,13 +791,6 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </div>
 <div class="sum-rank-row"><span class="k">段位</span><span class="v" id="sumRank">—</span></div>
 <p class="share-hint" id="shareHint" hidden>戦闘力を登録すると作れます</p>
-</section>
-
-<section class="trk-sec" id="pendingSec" aria-label="対戦待ち">
-<h2>対戦待ち<button class="help-btn" type="button" data-help="pending" aria-label="対戦待ちの説明">?</button></h2>
-<p class="sub" id="pendingOcrNote" hidden style="margin-top:8px"></p>
-<div id="pendingWrap"></div>
-<button class="btn dark" type="button" id="btnPreRegister" style="width:100%;min-height:52px;margin-top:10px">＋ 対戦前にキャラを登録</button>
 </section>
 
 <section class="trk-sec my-hero" id="mySec" aria-label="自分のキャラ別成績">
@@ -1470,7 +1471,6 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </div>
 <p class="wl-hint" id="wlHint">相手を選ぶと登録できます</p>
 </div>
-<button class="btn" type="button" id="btnSavePending" disabled>キャラだけ先に登録（結果はあとで）</button>
 </div>
 </div>
 <div class="help-backdrop" id="shareBackdrop" hidden></div>
@@ -2807,34 +2807,6 @@ function completePending(id,res){
     },4000);
   },600);
 }
-/* Sheet button: save only the characters as a pending entry (no result yet),
-   or, while completing a pending entry, save edited characters back to it. */
-document.getElementById('btnSavePending').addEventListener('click',function(){
-  if(!store.myChar||!selOpp) return;
-  if(pendingSheetId!==null){
-    var p=findPending(pendingSheetId);
-    if(p){ p.my=store.myChar; p.opp=selOpp; save(); }
-    pendingSheetId=null; pendingOcrId=null;
-    closeSheet(); resetSheetMode(); renderAll();
-    if(secControllers.pendingSec) secControllers.pendingSec(false);
-    var ps=document.getElementById('pendingSec'); if(ps) ps.scrollIntoView({behavior:'smooth',block:'start'});
-    return;
-  }
-  addPending(store.myChar,selOpp);
-  gspInput.value=''; setFullGspInput(gspInput,false);
-  closeSheet(); resetSheetMode(); renderAll();
-  setTab('record');
-  if(secControllers.pendingSec) secControllers.pendingSec(false);
-  var ps2=document.getElementById('pendingSec'); if(ps2) ps2.scrollIntoView({behavior:'instant',block:'start'});
-});
-document.getElementById('btnPreRegister').addEventListener('click',function(){
-  resetSheetMode(); renderPickers();
-  var t=document.getElementById('sheetTitle'); if(t) t.textContent='対戦前にキャラを登録';
-  var sb=document.getElementById('btnSavePending'); if(sb) sb.textContent='この2キャラで登録';
-  setSheetMode('pre');
-  openSheet();
-});
-
 /* ---- VIP border (Kumamate estimate) ---- */
 var VIP_BASE=15075906;
 var VIP_BASE_TS=1798153140000; /* 2026-12-25 07:59 JST */
@@ -4063,7 +4035,6 @@ function applyOcrToSheet(myName,oppName,res,g,extraCands){
       closeOcrModal();
       if(!quickSheet.hidden){ pendingSheetId=null; closeSheet(); resetSheetMode(); }
       setTab('record');
-      renderPending();
       var card=document.querySelector('.pending-card[data-pid="'+targetId+'"]');
       if(card){
         var inp=card.querySelector('.pending-gsp');
@@ -4553,7 +4524,7 @@ ocrFile.addEventListener('change',function(){
   img.onerror=function(){ URL.revokeObjectURL(url); ocrPreview.removeAttribute('src'); ocrFail('画像を開けませんでした。別の画像を選んでください。'); };
   img.src=url;
 });
-function renderAll(){ renderPickers(); renderPending(); renderVip(); renderStats(); renderChart(); renderOppTable(); renderMyTable(); renderHistory(); renderMuSection(); }
+function renderAll(){ renderPickers(); renderVip(); renderStats(); renderChart(); renderOppTable(); renderMyTable(); renderHistory(); renderMuSection(); }
 document.querySelectorAll('#vizSwitch button').forEach(function(b){ b.addEventListener('click',function(){ vizMode=b.getAttribute('data-viz'); renderChart(); }); });
 document.querySelectorAll('#granSwitch button').forEach(function(b){ b.addEventListener('click',function(){ chartGran=b.getAttribute('data-gran'); renderChart(); }); });
 document.querySelectorAll('#gspViewSwitch button').forEach(function(b){ b.addEventListener('click',function(){ gspView=b.getAttribute('data-gview'); renderChart(); }); });
@@ -4582,7 +4553,6 @@ var HELP_CONTENT={
  vip:{t:'VIPボーダー（推定）について',h:'<p>クマメイトツールの管理人が入力した基準値をもとにした推定値 15,037,188（2026年12月4日 07:59 JST時点）に、経過分数×1を加えて算出した推定値です。あくまで推定値であり、管理人の基準値更新で変わります。段位もクマメイト独自定義で、任天堂の公式見解ではありません。最新の値は <a href="https://kumamate.net/vip/" target="_blank" rel="noopener">クマメイトツール</a> で確認してください。</p><p>各段位の必要戦闘力は、現在のVIPボーダー推定値にクマメイトの指数を掛けて算出しています。</p><p><strong>目安の勝ち数について</strong>：帯域別の1勝あたり上昇幅（〜1,000万：約25万／1,000万〜1,350万：約20万／1,350万〜1,470万：約15万／1,470万〜ボーダー：約10万〜16万）から逆算したもので、正確な値ではありません。相手の戦闘力で大きく変わり、負けると戦闘力が下がってVIPは遠のきます。</p>'},
  chart:{t:'グラフについて',h:'<p><strong>粒度</strong>：試合ごと／試合数（横軸＝通算試合数）／日別／週別（月曜始まり）／月別。日別・週別・月別は期間ごとに集約：戦闘力＝期間末の値、勝率推移＝期間内の勝率、ベスト更新＝期間末時点の自己ベスト、増減バー＝期間ごとの合計増減。横軸は日別 M/D、週別 M/D〜、月別 YYYY/M。</p><p><strong>戦闘力</strong>：見せ方を切替可能。重ね線＝全キャラを1枚に重ねる（軸は全体（VIP含む）／データに寄せる）。戦数そろえ＝横軸をそのキャラでの戦数にして全キャラの1戦目を揃える（上達の速さ比較用）。キャラ別＝キャラごとの小グラフ（自前スケール）。増減バー＝粒度が試合ごとのときは同キャラの前戦との差を1試合1本、期間粒度では期間ごとの合計増減を1期間1本で表示し、VIPを跨いだものに印。凡例タップで表示／非表示は全表示共通。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：試合ごとは直近10戦の勝率、期間粒度では期間内の勝率。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。期間粒度では期間末時点の自己ベストを結ぶ。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、期間別、直近フォーム。戦数が少ないものは表示しません。</p><p><strong>期間別</strong>：日別／週別／月別の切り替え。週は月曜始まり。各行は勝率バー・勝敗（試合数）と、その期間の最後に記録された戦闘力。</p>'},
  opp:{t:'相手キャラ別について',h:'<p>対戦数の多い順に並んでいます（同数の場合は勝率の低い順）。対戦数が少ない相手は「参考」と表示します。</p><p>「相性」は自分のキャラ×相手キャラの一般論です。相性データ未収録のキャラで対戦した場合は「五分・未収録」と表示します。詳しくはデータタブの「相性」を参照。</p>'},
- pending:{t:'対戦待ちについて',h:'<p>対戦前に自分のキャラと相手のキャラだけを登録しておくリストです。記録シートでキャラを2つ選んで「キャラだけ先に登録（結果はあとで）」を押すと入ります。</p><ul><li>結果はあとから、各カードの戦闘力（任意）と「勝ち／負け」を1タップで登録できます。「画像で結果」からスクショ読み取りで勝敗と戦闘力を入れることもできます（読み取ったキャラで上書きはしません）</li><li>結果を入れるまでは対戦待ちは戦績・勝率・グラフ・VIP計算に含まれません</li><li>キャラ変更は「キャラ変更」から、やめる場合は「削除」からできます。複数登録でき、古い順に並びます</li><li>対戦待ちも記録と同じ端末のブラウザ内に保存されます</li></ul>'},
  hist:{t:'対戦歴について',h:'<p>行をタップすると編集・削除できます。新しい順に表示しています。</p>'},
  data:{t:'データ管理について',h:'<p>戦績はこの端末のブラウザ内（ローカルストレージ）にだけ保存されます。開くブラウザや開き方が違うと別の保存場所になるため、空っぽに見えることがあります。</p><p>「JSONで書き出す」でバックアップが取れます。共有シートが開いたらファイルに保存してください。開かない場合はJSONテキストが表示されるので、コピーして控えられます。復元・引っ越しは「JSONを読み込む」（ファイルから）か「テキストで読み込む」（貼り付けから）でできます（読み込むと今の記録は置き換わります）。全データを削除すると記録は元に戻せません。</p><p>「画像から登録」は、リザルト画面などのスクショを端末内で読み取り、読み取れた相手キャラ・勝敗・戦闘力を記録フォームに入力します。画像が外部に送信されることはありません。内容を確認してから勝ち／負けを押してください。</p><p>読み取った戦闘力は、そのキャラの前回記録と比べて1,000,000を超えて離れている場合は誤読として入力しません。候補が複数ある場合は前回に最も近い値を入れます。手入力の戦闘力にはこのチェックはかかりません。</p>'},
  slot:{t:'キャラスロットについて',h:'<p>使うキャラに迷ったときの抽選です。1体／3体／5体を選べて、重複なしで決まります。</p><p>3体・5体のときは、止まったキャラをタップで選ぶと、そのキャラで記録シートを開けます。</p>'},
