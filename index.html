@@ -183,7 +183,9 @@ footer li+li{margin-top:5px}
 .pick-card{display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;cursor:pointer;text-align:left;min-width:0;-webkit-tap-highlight-color:transparent}
 .pick-card .pick-lbl{font-size:11px;font-weight:900;color:var(--bg);background:var(--ink);border-radius:4px;padding:3px 6px;flex-shrink:0}
 .pick-card.opp .pick-lbl{background:var(--accent);color:#fff}
-.pick-card .pick-name{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pick-card .pick-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
+.pick-card .pick-name.weak{color:var(--accent)}
+.fbtn .weak-tag{position:absolute;left:0;right:0;bottom:0;background:rgba(200,30,45,.92);color:#fff;font-size:10.5px;font-weight:900;padding:2px 0;letter-spacing:.02em}
 .pick-card .pick-chev{margin-left:auto;font-size:20px;color:var(--muted);transition:transform .15s ease;flex-shrink:0}
 .pick-card.open .pick-chev{transform:rotate(180deg)}
 .pick-card:active{opacity:.7}
@@ -277,6 +279,7 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .viz-panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .viz-panel h3{font-size:13px;font-weight:900;margin:0 0 4px}
 .viz-panel h3 small{font-size:11px;color:var(--muted);font-weight:700;margin-left:6px}
+.bar-vs{font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
 .bar-row{display:flex;align-items:center;gap:8px;margin-top:7px}
 .bar-row .bar-lbl{width:96px;flex-shrink:0;font-weight:700;font-size:12.5px}
 .streak-rows{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:5px}
@@ -843,6 +846,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <div class="viz-row">
 <div class="viz-switch" id="gspViewSwitch" role="group" aria-label="戦闘力グラフの見せ方" hidden>
 <button type="button" data-gview="overlay" aria-pressed="true">重ね線</button>
+<button type="button" data-gview="aligned" aria-pressed="false">戦数そろえ</button>
 <button type="button" data-gview="mini" aria-pressed="false">キャラ別</button>
 <button type="button" data-gview="delta" aria-pressed="false">増減バー</button>
 </div>
@@ -1428,8 +1432,12 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <span class="ms-ico pick-chev" aria-hidden="true">expand_more</span>
 </button>
 </div>
-<input class="search fsearch" id="fighterSearch" type="search" placeholder="キャラ名で絞り込み（例：デデデ、リンク、ホムラ）" aria-label="キャラ名で絞り込み">
 <div id="myCharGridWrap" hidden>
+<div id="myRecentWrap" hidden>
+<p class="grid-label" style="margin-top:8px">よく使う自分のキャラ</p>
+<div class="fgrid" id="myRecentGrid"></div>
+<p class="grid-label">全キャラ</p>
+</div>
 <div class="fgrid" id="myCharGrid" style="margin-top:8px"></div>
 </div>
 <div id="oppPickWrap">
@@ -2151,7 +2159,7 @@ function setFaceImg(imgEl,name){ var u=faceURL(name); if(u){ imgEl.src=u; imgEl.
      label itself stays hidden while a face is shown). */
   var row=imgEl.parentElement; var badge=row?row.querySelector('.mii-badge'):null;
   if(badge){ var t=miiInfo(name); if(t&&u){ badge.textContent=t.short; badge.className='mii-badge '+t.cls; badge.hidden=false; } else { badge.hidden=true; } } }
-function makeTile(name, selected, onPick){
+function makeTile(name, selected, onPick, badge){
   var meta=FIGHTER_ICON[name]||{s:'',c:'#cccccc'};
   var b=document.createElement('button');
   b.type='button'; b.className='fbtn'+(name===selected?' sel':'');
@@ -2179,6 +2187,7 @@ function makeTile(name, selected, onPick){
     tag.style.background=(FIGHTER_ICON[name]||{}).c||'';
     tw.appendChild(tag);
   }
+  if(badge){ var wt=document.createElement('span'); wt.className='weak-tag'; wt.textContent=badge; tw.appendChild(wt); }
   var lb=document.createElement('span'); lb.className='fname'; lb.textContent=name;
   b.appendChild(tw); b.appendChild(lb);
   b.addEventListener('click',function(){ onPick(name); });
@@ -2577,34 +2586,69 @@ fbCard.addEventListener('click',hideFeedback);
 var selOpp='';
 var lastAddedId=null, toastTimer=null, freshId=null;
 
-function buildGrid(el, selected, onPick){
+function pairRecord(my,opp){
+  var w=0,l=0;
+  store.matches.forEach(function(m){ if(m.my===my&&m.opp===opp){ if(m.res==='W')w++; else l++; } });
+  return {w:w,l:l,n:w+l,rate:(w+l)?w/(w+l):null};
+}
+function weakBadge(opp){
+  if(!store.myChar) return '';
+  var p=pairRecord(store.myChar,opp);
+  return (p.n>=5&&p.rate<=0.4)?('苦手 '+Math.round(p.rate*100)+'%'):'';
+}
+function buildGrid(el, selected, onPick, badgeFn){
   el.innerHTML='';
-  FIGHTERS.forEach(function(name){ el.appendChild(makeTile(name, selected, onPick)); });
-  applyFighterSearch();
+  FIGHTERS.forEach(function(name){ el.appendChild(makeTile(name, selected, onPick, badgeFn?badgeFn(name):'')); });
 }
 function recentOpps(){
   var score={};
   store.matches.forEach(function(m,i){ score[m.opp]=(score[m.opp]||0)+1+i*0.001; });
   return Object.keys(score).sort(function(a,b){return score[b]-score[a];}).slice(0,8);
 }
+function recentMys(){
+  var score={};
+  store.matches.forEach(function(m,i){ if(m.my) score[m.my]=(score[m.my]||0)+1+i*0.001; });
+  return Object.keys(score).sort(function(a,b){return score[b]-score[a];}).slice(0,8);
+}
 function renderPickers(){
-  myCharName.textContent = store.myChar || '未選択';
+  var myLatest=null;
+  store.matches.forEach(function(m){ if(m.my===store.myChar&&m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='') myLatest=m; });
+  myCharName.textContent = !store.myChar ? '未選択' : (myLatest?(Math.round(Number(myLatest.gsp)/10000).toLocaleString('ja-JP')+'万'):'記録なし');
+  myCharName.title = store.myChar||'';
   var mps=document.getElementById('myPickState'); if(mps) mps.textContent=store.myChar?('選択中：'+store.myChar):'未選択';
   var ops=document.getElementById('oppPickState'); if(ops) ops.textContent=selOpp?('選択中：'+selOpp):'未選択';
   setFaceImg(document.getElementById('myCharFace'), store.myChar);
-  var ocn=document.getElementById('oppCharName'); if(ocn) ocn.textContent=selOpp||'未選択';
+  var ocn=document.getElementById('oppCharName');
+  if(ocn){
+    if(!selOpp){ ocn.textContent='未選択'; ocn.classList.remove('weak'); }
+    else {
+      var pr=pairRecord(store.myChar,selOpp);
+      ocn.textContent = pr.n ? ('対面 '+Math.round(pr.rate*100)+'%・'+pr.n+'戦') : '初対面';
+      ocn.classList.toggle('weak', pr.n>=5&&pr.rate<=0.4);
+    }
+    ocn.title=selOpp||'';
+  }
   setFaceImg(document.getElementById('oppCharFace'), selOpp);
-  buildGrid(myCharGrid, store.myChar, function(name){
+  var pickMy=function(name){
     store.myChar=name; save(); myCharGridWrap.hidden=true; renderPickers(); renderMyTable();
-  });
+  };
+  var myRec=recentMys();
+  var myRecentWrap=document.getElementById('myRecentWrap'), myRecentGrid=document.getElementById('myRecentGrid');
+  if(myRecentWrap&&myRecentGrid){
+    if(myRec.length>=2){
+      myRecentWrap.hidden=false;
+      myRecentGrid.innerHTML='';
+      myRec.forEach(function(name){ myRecentGrid.appendChild(makeTile(name, store.myChar, pickMy)); });
+    } else myRecentWrap.hidden=true;
+  }
+  buildGrid(myCharGrid, store.myChar, pickMy);
   var rec=recentOpps();
   if(rec.length>=2){
     recentWrap.hidden=false;
     recentGrid.innerHTML='';
-    rec.forEach(function(name){ recentGrid.appendChild(makeTile(name, selOpp, pickOpp)); });
+    rec.forEach(function(name){ recentGrid.appendChild(makeTile(name, selOpp, pickOpp, weakBadge(name))); });
   } else recentWrap.hidden=true;
-  buildGrid(oppGrid, selOpp, pickOpp);
-  applyFighterSearch();
+  buildGrid(oppGrid, selOpp, pickOpp, weakBadge);
   var ready = !!selOpp && !!store.myChar;
   btnWin.disabled = btnLose.disabled = !selOpp;
   var bsp=document.getElementById('btnSavePending'); if(bsp) bsp.disabled=!ready;
@@ -2618,25 +2662,6 @@ function renderPickers(){
   syncPickCards();
 }
 function pickOpp(name){ selOpp=name; renderPickers(); }
-var fighterSearchEl=document.getElementById('fighterSearch');
-function applyFighterSearch(){
-  if(!fighterSearchEl) return;
-  var q=fighterSearchEl.value||'';
-  filterTiles(quickSheet,q);
-  if(norm(q)){
-    var anyRec=false;
-    recentGrid.querySelectorAll('.fbtn').forEach(function(b){ if(b.style.display!=='none')anyRec=true; });
-    if(!anyRec) recentWrap.style.display='none'; else recentWrap.style.display='';
-  } else recentWrap.style.display='';
-}
-fighterSearchEl.addEventListener('input',function(){
-  applyFighterSearch();
-  if(norm(fighterSearchEl.value)){
-    myCharGridWrap.hidden=false;
-    var opw=document.getElementById('oppPickWrap'); if(opw) opw.hidden=false;
-    syncPickCards();
-  }
-});
 function syncPickCards(){
   var mc=document.getElementById('myPickCard'), oc=document.getElementById('oppPickCard');
   var opw=document.getElementById('oppPickWrap');
@@ -3078,11 +3103,13 @@ var gspView='overlay';
 var gspScale='full';
 var chartGran='match';
 var seqById={};
-function xVal(p){ return chartGran==='count'?(p.seq!=null?p.seq:(seqById[p.id]||0)):p.ts; }
+var charSeqById={};
+function xVal(p){ if(vizMode==='gsp'&&gspView==='aligned') return (p.cseq!=null?p.cseq:(charSeqById[p.id]||0)); return chartGran==='count'?(p.seq!=null?p.seq:(seqById[p.id]||0)):p.ts; }
 function countAxisLbl(p){ return xVal(p)+'戦目'; }
 /* 長く使っていない期間は線で結ばない（試合数で20戦超・試合ごとで3週間超
    空いたら線を切る）。結ぶと「ずっと戦闘力が変わらなかった」ように見えるため。 */
 function gapBreak(prev,cur){
+  if(vizMode==='gsp'&&gspView==='aligned') return false;
   if(chartGran==='count') return (xVal(cur)-xVal(prev))>20;
   if(chartGran==='match') return (cur.ts-prev.ts)>21*86400000;
   return false;
@@ -3151,6 +3178,17 @@ function renderVizPanels(){
   }
   if(oppRows.length>=2){
     html+='<div class="viz-panel"><h3>相手キャラ別 勝率<small>対戦数順・3戦以上</small></h3>'+oppRows.map(barHTML).join('')+'</div>';
+  }
+  // 苦手対面：相性の有利不利とは別に、自分の記録で勝てていない対面（5戦以上・勝率45%以下）
+  var pairAgg={};
+  ms.forEach(function(m){ if(!m.my||!m.opp) return; var k=m.my+'|'+m.opp; if(!pairAgg[k])pairAgg[k]={my:m.my,opp:m.opp,w:0,l:0,n:0}; var e=pairAgg[k]; e.n++; if(m.res==='W')e.w++; else e.l++; });
+  var weakRows=Object.keys(pairAgg).map(function(k){ var v=pairAgg[k]; v.rate=v.n?v.w/v.n:0; return v; })
+    .filter(function(r){return r.n>=5&&r.rate<=0.45;})
+    .sort(function(a,b){return a.rate-b.rate||b.n-a.n;}).slice(0,8);
+  if(weakRows.length){
+    html+='<div class="viz-panel"><h3>苦手対面<small>自分の記録・5戦以上で勝率45%以下</small></h3>'+weakRows.map(function(r){
+      return '<div class="bar-row"><span class="bar-face">'+histCharHTML(r.my)+'</span><span class="bar-vs">vs</span><span class="bar-face">'+histCharHTML(r.opp)+'</span><span class="bar-track"><span class="bar-fill lo" style="display:block;width:'+Math.round(r.rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(r.rate)+' <small>'+r.w+'-'+r.l+' ('+r.n+')</small></span></div>';
+    }).join('')+'</div>';
   }
   // 時間帯別
   var buckets=[{label:'0–5時',h:[0,6],w:0,l:0},{label:'6–11時',h:[6,12],w:0,l:0},{label:'12–17時',h:[12,18],w:0,l:0},{label:'18–23時',h:[18,24],w:0,l:0}];
@@ -3229,10 +3267,11 @@ function renderChart(){
   var gvs=document.getElementById('gspViewSwitch');
   if(gvs){ gvs.hidden=vizMode!=='gsp'; gvs.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-gview')===gspView?'true':'false'); }); }
   var gss=document.getElementById('gspScaleSwitch');
-  if(gss){ gss.hidden=!(vizMode==='gsp'&&gspView==='overlay'); gss.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-gscale')===gspScale?'true':'false'); }); }
+  if(gss){ gss.hidden=!(vizMode==='gsp'&&(gspView==='overlay'||gspView==='aligned')); gss.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-gscale')===gspScale?'true':'false'); }); }
   renderVizPanels();
   var sortedAll=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
   seqById={}; sortedAll.forEach(function(m,i){ seqById[m.id]=i+1; });
+  charSeqById={}; var charCnt={}; sortedAll.forEach(function(m){ charCnt[m.my]=(charCnt[m.my]||0)+1; charSeqById[m.id]=charCnt[m.my]; });
   if(vizMode==='winrate'){ renderWinRateChart(box,selWrap,nameEl,kpis,sortedAll); return; }
   if(vizMode==='best'){ renderBestChart(box,selWrap,nameEl,kpis,sortedAll); return; }
   renderGspChart(box,selWrap,nameEl,kpis,sortedAll);
@@ -3416,14 +3455,14 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
     });
   }
   var byCharAgg={};
-  chars.forEach(function(c){ byCharAgg[c]=chartGran==='count'?byChar[c].map(function(m){ var o=Object.assign({},m); o.seq=seqById[m.id]; return o; }):aggGspPoints(byChar[c]); });
+  chars.forEach(function(c){ byCharAgg[c]=gspView==='aligned'?byChar[c].map(function(m){ var o=Object.assign({},m); o.cseq=charSeqById[m.id]; return o; }):(chartGran==='count'?byChar[c].map(function(m){ var o=Object.assign({},m); o.seq=seqById[m.id]; return o; }):aggGspPoints(byChar[c])); });
   var visChars=chars.filter(function(c){return !chartHidden[c];});
   var aggTotal=0; visChars.forEach(function(c){ aggTotal+=byCharAgg[c].length; });
   nameEl.hidden=false;
   if(chars.length===1){
-    nameEl.innerHTML=medalHTML(rankMap[chars[0]])+esc(chars[0])+'<small>'+((chartGran==='match'||chartGran==='count')?all.length+'件':aggTotal+'期間')+'</small>';
+    nameEl.innerHTML=medalHTML(rankMap[chars[0]])+esc(chars[0])+'<small>'+((gspView==='aligned'||chartGran==='match'||chartGran==='count')?all.length+'件':aggTotal+'期間')+'</small>';
   } else if(visChars.length===chars.length){
-    nameEl.innerHTML='全'+chars.length+'キャラ<small>'+((chartGran==='match'||chartGran==='count')?all.length+'件':aggTotal+'期間')+'</small>';
+    nameEl.innerHTML='全'+chars.length+'キャラ<small>'+((gspView==='aligned'||chartGran==='match'||chartGran==='count')?all.length+'件':aggTotal+'期間')+'</small>';
   } else {
     nameEl.innerHTML=visChars.length+'／'+chars.length+'キャラ<small>凡例タップで切替</small>';
   }
@@ -3433,7 +3472,7 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
   }
   var visPts=[];
   visChars.forEach(function(c){ byCharAgg[c].forEach(function(m){ visPts.push(m); }); });
-  visPts.sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  visPts.sort(function(a,b){return gspView==='aligned'?(xVal(a)-xVal(b)):(a.ts-b.ts||a.id-b.id);});
   if(gspView==='mini'){ renderGspMini(box,byCharAgg,visChars,colorOf,border,makyo1); return; }
   if(gspView==='delta'){ renderGspDelta(box,byCharAgg,visChars,colorOf,border); return; }
   var W=680,H=360,padL=64,padR=112,padT=18,padB=26;
@@ -3455,7 +3494,7 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
     if(pts.length>1) series+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"/>';
     pts.forEach(function(m,i){
       var last=i===pts.length-1;
-      series+='<circle cx="'+X(m).toFixed(1)+'" cy="'+Y(Number(m.gsp)).toFixed(1)+'" r="'+(last?4:2.6)+'" fill="'+col+'"'+(last?' stroke="var(--surface)" stroke-width="1.5"':'')+'><title>'+esc(c)+' '+esc(pointTitle(m.label,m.ts))+' '+fmtGsp(m.gsp)+'</title></circle>';
+      series+='<circle cx="'+X(m).toFixed(1)+'" cy="'+Y(Number(m.gsp)).toFixed(1)+'" r="'+(last?4:2.6)+'" fill="'+col+'"'+(last?' stroke="var(--surface)" stroke-width="1.5"':'')+'><title>'+esc(c)+' '+(gspView==='aligned'?(m.cseq+'戦目 '):'')+esc(pointTitle(m.label,m.ts))+' '+fmtGsp(m.gsp)+'</title></circle>';
     });
     var lm=pts[pts.length-1];
     labels.push({c:c,col:col,y:Y(Number(lm.gsp)),gsp:Number(lm.gsp)});
@@ -3486,8 +3525,8 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
     +refLines
     +series+labelSvg
     +'<text x="'+padL+'" y="11" font-size="11" fill="var(--muted)">最高 '+fmtGsp(Math.max.apply(null,vals))+'（'+esc(visPts[maxIdx].my||'')+'）</text>'
-    +'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+esc(chartGran==='count'?countAxisLbl(visPts[0]):axisLabel(visPts[0].ts,visPts[0].label))+'</text>'
-    +'<text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+esc(chartGran==='count'?countAxisLbl(visPts[visPts.length-1]):axisLabel(visPts[visPts.length-1].ts,visPts[visPts.length-1].label))+'</text>'
+    +'<text x="'+padL+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)">'+esc(gspView==='aligned'?'そのキャラの1戦目':(chartGran==='count'?countAxisLbl(visPts[0]):axisLabel(visPts[0].ts,visPts[0].label)))+'</text>'
+    +'<text x="'+(W-padR)+'" y="'+(H-4)+'" font-size="11" fill="var(--muted)" text-anchor="end">'+esc(gspView==='aligned'?(xVal(visPts[visPts.length-1])+'戦目（キャラ別）'):(chartGran==='count'?countAxisLbl(visPts[visPts.length-1]):axisLabel(visPts[visPts.length-1].ts,visPts[visPts.length-1].label)))+'</text>'
     +'</svg>';
 }
 function aggTable(key){
@@ -4545,7 +4584,7 @@ var HELP_CONTENT={
  'g-ledge-myth':{t:'誤解・注意点',h:'<p>崖まわりでよくある思い込みの訂正です。</p>'},
  'g-ledge-unconfirmed':{t:'未確認',h:'<p>「ぶら下がりへの直撃」の裏が取れなかったもの。推測で断定はしていません。</p>'},
  vip:{t:'VIPボーダー（推定）について',h:'<p>クマメイトツールの管理人が入力した基準値をもとにした推定値 15,037,188（2026年12月4日 07:59 JST時点）に、経過分数×1を加えて算出した推定値です。あくまで推定値であり、管理人の基準値更新で変わります。段位もクマメイト独自定義で、任天堂の公式見解ではありません。最新の値は <a href="https://kumamate.net/vip/" target="_blank" rel="noopener">クマメイトツール</a> で確認してください。</p><p>各段位の必要戦闘力は、現在のVIPボーダー推定値にクマメイトの指数を掛けて算出しています。</p><p><strong>目安の勝ち数について</strong>：帯域別の1勝あたり上昇幅（〜1,000万：約25万／1,000万〜1,350万：約20万／1,350万〜1,470万：約15万／1,470万〜ボーダー：約10万〜16万）から逆算したもので、正確な値ではありません。相手の戦闘力で大きく変わり、負けると戦闘力が下がってVIPは遠のきます。</p>'},
- chart:{t:'グラフについて',h:'<p><strong>粒度</strong>：試合ごと／試合数（横軸＝通算試合数）／日別／週別（月曜始まり）／月別。日別・週別・月別は期間ごとに集約：戦闘力＝期間末の値、勝率推移＝期間内の勝率、ベスト更新＝期間末時点の自己ベスト、増減バー＝期間ごとの合計増減。横軸は日別 M/D、週別 M/D〜、月別 YYYY/M。</p><p><strong>戦闘力</strong>：見せ方を切替可能。重ね線＝全キャラを1枚に重ねる（軸は全体（VIP含む）／データに寄せる）。キャラ別＝キャラごとの小グラフ（自前スケール）。増減バー＝粒度が試合ごとのときは同キャラの前戦との差を1試合1本、期間粒度では期間ごとの合計増減を1期間1本で表示し、VIPを跨いだものに印。凡例タップで表示／非表示は全表示共通。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：試合ごとは直近10戦の勝率、期間粒度では期間内の勝率。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。期間粒度では期間末時点の自己ベストを結ぶ。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、期間別、直近フォーム。戦数が少ないものは表示しません。</p><p><strong>期間別</strong>：日別／週別／月別の切り替え。週は月曜始まり。各行は勝率バー・勝敗（試合数）と、その期間の最後に記録された戦闘力。</p>'},
+ chart:{t:'グラフについて',h:'<p><strong>粒度</strong>：試合ごと／試合数（横軸＝通算試合数）／日別／週別（月曜始まり）／月別。日別・週別・月別は期間ごとに集約：戦闘力＝期間末の値、勝率推移＝期間内の勝率、ベスト更新＝期間末時点の自己ベスト、増減バー＝期間ごとの合計増減。横軸は日別 M/D、週別 M/D〜、月別 YYYY/M。</p><p><strong>戦闘力</strong>：見せ方を切替可能。重ね線＝全キャラを1枚に重ねる（軸は全体（VIP含む）／データに寄せる）。戦数そろえ＝横軸をそのキャラでの戦数にして全キャラの1戦目を揃える（上達の速さ比較用）。キャラ別＝キャラごとの小グラフ（自前スケール）。増減バー＝粒度が試合ごとのときは同キャラの前戦との差を1試合1本、期間粒度では期間ごとの合計増減を1期間1本で表示し、VIPを跨いだものに印。凡例タップで表示／非表示は全表示共通。赤破線＝VIPボーダー、細破線＝魔境Lv.1。</p><p><strong>勝率推移</strong>：試合ごとは直近10戦の勝率、期間粒度では期間内の勝率。50%に破線。</p><p><strong>ベスト更新</strong>：自己ベストを更新した点だけを結んだ階段グラフ。点に戦闘力を表示。期間粒度では期間末時点の自己ベストを結ぶ。</p><p>下段：自キャラ別／相手キャラ別（3戦以上）、時間帯別、期間別、直近フォーム。戦数が少ないものは表示しません。</p><p><strong>期間別</strong>：日別／週別／月別の切り替え。週は月曜始まり。各行は勝率バー・勝敗（試合数）と、その期間の最後に記録された戦闘力。</p>'},
  opp:{t:'相手キャラ別について',h:'<p>対戦数の多い順に並んでいます（同数の場合は勝率の低い順）。対戦数が少ない相手は「参考」と表示します。</p><p>「相性」は自分のキャラ×相手キャラの一般論です。相性データ未収録のキャラで対戦した場合は「五分・未収録」と表示します。詳しくはデータタブの「相性」を参照。</p>'},
  pending:{t:'対戦待ちについて',h:'<p>対戦前に自分のキャラと相手のキャラだけを登録しておくリストです。記録シートでキャラを2つ選んで「キャラだけ先に登録（結果はあとで）」を押すと入ります。</p><ul><li>結果はあとから、各カードの戦闘力（任意）と「勝ち／負け」を1タップで登録できます。「画像で結果」からスクショ読み取りで勝敗と戦闘力を入れることもできます（読み取ったキャラで上書きはしません）</li><li>結果を入れるまでは対戦待ちは戦績・勝率・グラフ・VIP計算に含まれません</li><li>キャラ変更は「キャラ変更」から、やめる場合は「削除」からできます。複数登録でき、古い順に並びます</li><li>対戦待ちも記録と同じ端末のブラウザ内に保存されます</li></ul>'},
  hist:{t:'対戦歴について',h:'<p>行をタップすると編集・削除できます。新しい順に表示しています。</p>'},
@@ -5106,7 +5145,7 @@ function svgToImage(svg){
 function graphModeLabel(){
   var m={gsp:'戦闘力',winrate:'勝率推移',best:'ベスト更新'}[vizMode]||'戦闘力';
   var g={match:'試合ごと',count:'試合数',day:'日別',week:'週別',month:'月別'}[chartGran]||'';
-  if(vizMode==='gsp'){ var v={overlay:'重ね線',mini:'キャラ別',delta:'増減バー'}[gspView]||''; return m+'の推移（'+v+'・'+g+'）'; }
+  if(vizMode==='gsp'){ var v={overlay:'重ね線',aligned:'戦数そろえ',mini:'キャラ別',delta:'増減バー'}[gspView]||''; return m+'の推移（'+v+'・'+g+'）'; }
   return m+'（'+g+'）';
 }
 function matchRangeStr(){
