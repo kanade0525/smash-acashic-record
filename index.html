@@ -184,7 +184,8 @@ footer li+li{margin-top:5px}
 .pick-card .pick-lbl{font-size:11px;font-weight:900;color:var(--bg);background:var(--ink);border-radius:4px;padding:3px 6px;flex-shrink:0}
 .pick-card.opp .pick-lbl{background:var(--accent);color:#fff}
 .pick-card .pick-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
-.pick-card .pick-name.weak{color:var(--accent)}
+.pick-card .face-sm{width:64px;height:40px}
+.pick-card .pick-name:empty{display:none}
 .fbtn .weak-tag{position:absolute;left:0;right:0;bottom:0;background:rgba(200,30,45,.92);color:#fff;font-size:10.5px;font-weight:900;padding:2px 0;letter-spacing:.02em}
 .pick-card .pick-chev{margin-left:auto;font-size:20px;color:var(--muted);transition:transform .15s ease;flex-shrink:0}
 .pick-card.open .pick-chev{transform:rotate(180deg)}
@@ -346,7 +347,7 @@ table.mu tr:last-child td{border-bottom:0}
 .edit-box{background:var(--surface);border:2px solid var(--ink);border-radius:6px;padding:14px;margin-top:10px}
 .edit-box h3{margin:0 0 10px;font-size:15px}
 .edit-box label{font-size:12px;font-weight:800;color:var(--muted);display:block;margin:10px 0 4px}
-.edit-box select,.edit-box input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px;font-family:inherit;padding:0 10px}
+.edit-box select,.edit-box input{width:100%;max-width:100%;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px;font-family:inherit;padding:0 10px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .seg button{min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:16px;font-weight:900;cursor:pointer}
 .seg button.sel-w{background:var(--win);color:#fff;border-color:var(--win)}
@@ -527,6 +528,8 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .sheet .trk-sec{margin-top:6px}
 .gsp-input{scroll-margin:80px}
 .edit-box input{scroll-margin-top:120px;scroll-margin-bottom:120px}
+.edit-box input[type="datetime-local"]{-webkit-appearance:none;appearance:none;text-align:left}
+input,select,textarea{max-width:100%}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(158px + env(safe-area-inset-bottom));width:min(92vw,560px);z-index:100;margin-top:0}
 /* ===== Slot (character shuffle) ===== */
 .slot-count{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px}
@@ -2611,21 +2614,14 @@ function recentMys(){
   return Object.keys(score).sort(function(a,b){return score[b]-score[a];}).slice(0,8);
 }
 function renderPickers(){
-  var myLatest=null;
-  store.matches.forEach(function(m){ if(m.my===store.myChar&&m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='') myLatest=m; });
-  myCharName.textContent = !store.myChar ? '未選択' : (myLatest?(Math.round(Number(myLatest.gsp)/10000).toLocaleString('ja-JP')+'万'):'記録なし');
+  myCharName.textContent = store.myChar ? '' : '未選択';
   myCharName.title = store.myChar||'';
   var mps=document.getElementById('myPickState'); if(mps) mps.textContent=store.myChar?('選択中：'+store.myChar):'未選択';
   var ops=document.getElementById('oppPickState'); if(ops) ops.textContent=selOpp?('選択中：'+selOpp):'未選択';
   setFaceImg(document.getElementById('myCharFace'), store.myChar);
   var ocn=document.getElementById('oppCharName');
   if(ocn){
-    if(!selOpp){ ocn.textContent='未選択'; ocn.classList.remove('weak'); }
-    else {
-      var pr=pairRecord(store.myChar,selOpp);
-      ocn.textContent = pr.n ? ('対面 '+Math.round(pr.rate*100)+'%・'+pr.n+'戦') : '初対面';
-      ocn.classList.toggle('weak', pr.n>=5&&pr.rate<=0.4);
-    }
+    ocn.textContent = selOpp ? '' : '未選択';
     ocn.title=selOpp||'';
   }
   setFaceImg(document.getElementById('oppCharFace'), selOpp);
