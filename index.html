@@ -793,6 +793,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 </div>
 <div class="sum-rank-row"><span class="k">段位</span><span class="v" id="sumRank">—</span></div>
 <p class="share-hint" id="shareHint" hidden>戦闘力を登録すると作れます</p>
+<button class="btn dark" type="button" id="btnRecap" style="width:100%;min-height:52px;margin-top:12px">▶ 振り返り動画を作る</button>
 </section>
 
 <section class="trk-sec my-hero" id="mySec" aria-label="自分のキャラ別成績">
@@ -1487,6 +1488,16 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 <a class="btn wide" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagramを開く</a>
 </div>
 <p class="share-msg" id="shareMsg" aria-live="polite"></p>
+</div>
+<div class="help-backdrop" id="recapBackdrop" hidden></div>
+<div class="help-modal share-modal" id="recapModal" role="dialog" aria-modal="true" aria-label="振り返り動画" hidden>
+<div class="help-head"><span>振り返り動画</span><button class="btn" type="button" id="recapClose">閉じる</button></div>
+<canvas id="recapCanvas" class="share-preview" width="720" height="1280"></canvas>
+<video id="recapVideo" class="share-preview" controls playsinline loop hidden></video>
+<div class="share-actions">
+<button class="btn dark wide" type="button" id="btnRecapSave" disabled>動画を保存・共有</button>
+</div>
+<p class="share-msg" id="recapMsg" aria-live="polite"></p>
 </div>
 <div class="help-backdrop" id="ocrBackdrop" hidden></div>
 <div class="help-modal share-modal" id="ocrModal" role="dialog" aria-modal="true" aria-label="画像から登録" hidden>
@@ -5538,6 +5549,185 @@ var secControllers={};
     h2.addEventListener('keydown',function(e){ if(e.target!==h2)return; if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setClosed(!closed); } });
   });
 })();
+/* ===== 振り返り動画（Wrapped風） ===== */
+function recapData(){
+  var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  if(!ms.length) return null;
+  var year=new Date(ms[ms.length-1].ts).getFullYear();
+  var ym=ms.filter(function(m){return new Date(m.ts).getFullYear()===year;});
+  var useYear=ym.length>=10;
+  var list=useYear?ym:ms;
+  var w=list.filter(function(m){return m.res==='W';}).length;
+  function agg(key){ var a={}; list.forEach(function(m){ var k=m[key]; if(!k)return; if(!a[k])a[k]={k:k,w:0,l:0,n:0}; a[k].n++; if(m.res==='W')a[k].w++; else a[k].l++; });
+    return Object.keys(a).map(function(k){var v=a[k]; v.rate=v.n?v.w/v.n:0; return v;}); }
+  var myRows=agg('my').sort(function(a,b){return b.n-a.n;});
+  var oppRows=agg('opp').sort(function(a,b){return b.n-a.n;});
+  var main=myRows[0]||null;
+  var series=list.filter(function(m){return main&&m.my===main.k&&m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';})
+    .map(function(m){return {ts:m.ts,gsp:Number(m.gsp)};});
+  var best=null; list.forEach(function(m){ if(m.gsp!==null&&m.gsp!==undefined&&m.gsp!==''&&(!best||Number(m.gsp)>best.gsp)) best={gsp:Number(m.gsp),my:m.my}; });
+  var streak=0,maxStreak=0; list.forEach(function(m){ if(m.res==='W'){streak++; if(streak>maxStreak)maxStreak=streak;} else streak=0; });
+  var pairAgg={};
+  list.forEach(function(m){ if(!main||m.my!==main.k||!m.opp)return; var k=m.opp; if(!pairAgg[k])pairAgg[k]={k:k,w:0,l:0,n:0}; pairAgg[k].n++; if(m.res==='W')pairAgg[k].w++; else pairAgg[k].l++; });
+  var pairs=Object.keys(pairAgg).map(function(k){var v=pairAgg[k]; v.rate=v.w/v.n; return v;}).filter(function(p){return p.n>=5;});
+  var strong=pairs.slice().sort(function(a,b){return b.rate-a.rate||b.n-a.n;})[0]||null;
+  var weak=pairs.slice().sort(function(a,b){return a.rate-b.rate||b.n-a.n;})[0]||null;
+  var border=currentVipBorder();
+  var latest=latestGspMatch();
+  return {year:year,useYear:useYear,total:list.length,w:w,l:list.length-w,rate:list.length?w/list.length:0,
+    main:main,series:series,best:best,maxStreak:maxStreak,mostOpp:oppRows[0]||null,
+    strong:strong,weak:weak,border:border,latestGsp:latest?Number(latest.gsp):null};
+}
+var recapAnim=null, recapRecorder=null, recapChunks=[], recapBlob=null, recapFile=null;
+function easeOut(t){ return 1-Math.pow(1-t,3); }
+function drawRecapFrame(ctx,W,H,t,data,imgs){
+  var FAM='"Noto Sans JP",sans-serif';
+  var ACC='#ef4444', BLUE='#3b82f6', MUT='#a3a3a0';
+  var SCENE=3000, idx=Math.min(5,Math.floor(t/SCENE)), lt=(t-idx*SCENE)/SCENE;
+  var fade=Math.min(1,lt/0.12,(1-lt)/0.12+0.001);
+  var rise=(1-easeOut(Math.min(1,lt/0.35)))*46;
+  ctx.fillStyle='#111111'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=ACC; ctx.fillRect(0,0,W,10);
+  /* progress segments */
+  for(var i=0;i<6;i++){ ctx.fillStyle=i<idx?'#fff':(i===idx?'rgba(255,255,255,.85)':'rgba(255,255,255,.25)');
+    var sw=(W-96-5*10)/6; roundRectPath(ctx,48+i*(sw+10),34,i===idx?sw*Math.min(1,lt):sw,7,4); ctx.fill(); }
+  ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,fade)); ctx.translate(0,rise);
+  ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  function label(txt,y){ ctx.fillStyle=MUT; ctx.font='700 34px '+FAM; ctx.fillText(txt,W/2,y); }
+  function big(txt,y,size,color){ ctx.fillStyle=color||'#fff'; fitFont(ctx,txt,W-110,size||110,'900',FAM); ctx.fillText(txt,W/2,y); }
+  function face(img,x,y,w,h,r){ if(img) drawCover(ctx,img,x,y,w,h,r||18); else { ctx.fillStyle='#262626'; roundRectPath(ctx,x,y,w,h,r||18); ctx.fill(); } }
+  if(idx===0){
+    label(data.useYear?(data.year+'年の戦績'):'これまでの戦績',430);
+    big(Math.round(data.total*easeOut(Math.min(1,lt/0.6)))+'戦',620,190);
+    label(data.w+'勝 '+data.l+'敗・勝率 '+Math.round(data.rate*1000)/10+'%',730);
+    if(imgs.main) face(imgs.main,W/2-230,820,460,280,20);
+  }else if(idx===1){
+    label('よく使ったキャラ',380);
+    if(imgs.main) face(imgs.main,90,450,W-180,400,22);
+    big(data.main?data.main.k:'—',1010,96);
+    if(data.main) label(data.main.n+'戦・'+data.main.w+'勝'+data.main.l+'敗・勝率 '+Math.round(data.main.rate*100)+'%',1090);
+  }else if(idx===2){
+    label('戦闘力の推移',330);
+    var pts=data.series, GX=70,GY=420,GW=W-140,GH=560;
+    ctx.fillStyle='#1a1a1a'; roundRectPath(ctx,GX,GY,GW,GH,18); ctx.fill();
+    if(pts.length>=2){
+      var vals=pts.map(function(p){return p.gsp;});
+      var lo=Math.min(Math.min.apply(null,vals),data.border), hi=Math.max(Math.max.apply(null,vals),data.border);
+      if(hi===lo){hi+=100000;lo-=100000;} var vp=(hi-lo)*0.08; lo-=vp; hi+=vp;
+      var PX=function(i){return GX+36+(GW-72)*i/(pts.length-1);};
+      var PY=function(v){return GY+50+(GH-110)*(1-(v-lo)/(hi-lo));};
+      var yVip=PY(data.border);
+      ctx.strokeStyle=ACC; ctx.lineWidth=2; ctx.setLineDash([9,7]);
+      ctx.beginPath(); ctx.moveTo(GX+36,yVip); ctx.lineTo(GX+GW-36,yVip); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle=ACC; ctx.font='700 26px '+FAM; ctx.textAlign='right'; ctx.fillText('VIP '+fmtGsp(data.border),GX+GW-36,yVip-14); ctx.textAlign='center';
+      var upto=Math.max(2,Math.floor(pts.length*easeOut(Math.min(1,lt/0.75))));
+      ctx.beginPath();
+      for(var j=0;j<upto;j++){ if(j===0)ctx.moveTo(PX(j),PY(pts[j].gsp)); else ctx.lineTo(PX(j),PY(pts[j].gsp)); }
+      ctx.strokeStyle='#fff'; ctx.lineWidth=5; ctx.lineJoin='round'; ctx.stroke();
+      ctx.fillStyle=ACC; ctx.beginPath(); ctx.arc(PX(upto-1),PY(pts[upto-1].gsp),11,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.stroke();
+    }
+    if(data.best){ label('最高戦闘力',GY+GH+110); big(fmtGsp(data.best.gsp),GY+GH+225,104,'#fbbf24'); }
+  }else if(idx===3){
+    label('得意な対面',300);
+    if(data.strong){
+      if(imgs.strong) face(imgs.strong,W/2-190,350,380,232,18);
+      big(data.strong.k,680,72,'#f87171');
+      label(data.strong.n+'戦・勝率 '+Math.round(data.strong.rate*100)+'%',745);
+    } else big('—',560,80);
+    label('苦手な対面',900);
+    if(data.weak){
+      if(imgs.weak) face(imgs.weak,W/2-190,950,380,232,18);
+      big(data.weak.k,1280,72,'#60a5fa');
+      label(data.weak.n+'戦・勝率 '+Math.round(data.weak.rate*100)+'%',1345);
+    } else big('—',1160,80);
+  }else if(idx===4){
+    label('最長連勝',430);
+    big(data.maxStreak+'連勝',630,170,ACC);
+    if(data.mostOpp){
+      label('よく当たった相手',820);
+      if(imgs.mostOpp) face(imgs.mostOpp,W/2-190,880,380,232,18);
+      big(data.mostOpp.k,1210,72);
+      label(data.mostOpp.n+'戦',1275);
+    }
+  }else{
+    if(imgs.main) face(imgs.main,90,300,W-180,360,22);
+    label(data.useYear?(data.year+'年まとめ'):'まとめ',800);
+    big(data.total+'戦 '+data.w+'勝'+data.l+'敗',930,88);
+    label('勝率 '+Math.round(data.rate*1000)/10+'%',1010);
+    if(data.latestGsp!==null){
+      label('現在の戦闘力',1140);
+      big(fmtGsp(data.latestGsp),1260,96);
+      label(data.latestGsp>=data.border?'VIP到達':'VIPまであと '+fmtGsp(data.border-data.latestGsp),1345);
+    }
+  }
+  ctx.restore(); ctx.textAlign='left';
+}
+function openRecap(){
+  var data=recapData(); if(!data) return;
+  var modal=document.getElementById('recapModal'), back=document.getElementById('recapBackdrop');
+  var cv=document.getElementById('recapCanvas'), vid=document.getElementById('recapVideo');
+  var msg=document.getElementById('recapMsg'), saveBtn=document.getElementById('btnRecapSave');
+  modal.hidden=false; back.hidden=false;
+  vid.hidden=true; cv.hidden=false; saveBtn.disabled=true; recapBlob=null; recapFile=null;
+  msg.textContent='再生中…終わると保存できます';
+  var names={main:data.main?data.main.k:'',strong:data.strong?data.strong.k:'',weak:data.weak?data.weak.k:'',mostOpp:data.mostOpp?data.mostOpp.k:''};
+  Promise.all([loadFighterImg(names.main),loadFighterImg(names.strong),loadFighterImg(names.weak),loadFighterImg(names.mostOpp)])
+  .then(function(arr){
+    var imgs={main:arr[0],strong:arr[1],weak:arr[2],mostOpp:arr[3]};
+    var W=720,H=1280; cv.width=W; cv.height=H;
+    var ctx=cv.getContext('2d');
+    var DUR=18000, start=null;
+    recapChunks=[];
+    try{
+      if(window.MediaRecorder&&cv.captureStream){
+        var mime=['video/mp4','video/webm;codecs=vp9','video/webm'].filter(function(m){return MediaRecorder.isTypeSupported(m);})[0];
+        if(mime){
+          recapRecorder=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:6000000});
+          recapRecorder.ondataavailable=function(e){ if(e.data&&e.data.size)recapChunks.push(e.data); };
+          recapRecorder.onstop=function(){
+            recapBlob=new Blob(recapChunks,{type:mime.split(';')[0]});
+            var ext=mime.indexOf('mp4')>=0?'mp4':'webm';
+            recapFile=new File([recapBlob],'smash-recap-'+data.year+'.'+ext,{type:recapBlob.type});
+            vid.src=URL.createObjectURL(recapBlob); vid.hidden=false; cv.hidden=true;
+            saveBtn.disabled=false; msg.textContent='できた。保存・共有できるよ';
+          };
+          recapRecorder.start(250);
+        }
+      }
+    }catch(e){ recapRecorder=null; }
+    if(!recapRecorder) msg.textContent='このブラウザでは動画保存に未対応。再生だけできる';
+    function frame(ts){
+      if(start===null)start=ts;
+      var t=ts-start;
+      drawRecapFrame(ctx,W,H,Math.min(t,DUR-1),data,imgs);
+      if(t<DUR){ recapAnim=requestAnimationFrame(frame); }
+      else { recapAnim=null; if(recapRecorder&&recapRecorder.state!=='inactive')recapRecorder.stop(); }
+    }
+    if(recapAnim)cancelAnimationFrame(recapAnim);
+    recapAnim=requestAnimationFrame(frame);
+  });
+}
+function closeRecap(){
+  if(recapAnim)cancelAnimationFrame(recapAnim); recapAnim=null;
+  if(recapRecorder&&recapRecorder.state!=='inactive'){ try{recapRecorder.stop();}catch(e){} }
+  document.getElementById('recapModal').hidden=true;
+  document.getElementById('recapBackdrop').hidden=true;
+}
+document.getElementById('btnRecap').addEventListener('click',openRecap);
+document.getElementById('recapClose').addEventListener('click',closeRecap);
+document.getElementById('recapBackdrop').addEventListener('click',closeRecap);
+document.getElementById('btnRecapSave').addEventListener('click',function(){
+  if(!recapFile) return;
+  var msg=document.getElementById('recapMsg');
+  if(navigator.canShare&&navigator.canShare({files:[recapFile]})){
+    navigator.share({files:[recapFile]}).catch(function(err){ if(err&&err.name!=='AbortError')msg.textContent='共有できなかった'; });
+  }else{
+    var a=document.createElement('a'); a.href=URL.createObjectURL(recapBlob); a.download=recapFile.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+});
+
 renderAll();
 setInterval(function(){ renderVip(); renderChart(); },60000);
 applyGuide();
