@@ -194,7 +194,10 @@ footer li+li{margin-top:5px}
 .pick-card .pick-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
 .pick-card .face-sm{width:64px;height:40px}
 .pick-card .pick-name:empty{display:none}
-.fbtn .pair-tag{position:absolute;left:0;right:0;bottom:0;color:#fff;font-size:10.5px;font-weight:900;padding:2px 0;letter-spacing:.02em}
+.fbtn .pair-tag{display:block;color:#fff;font-size:10.5px;font-weight:900;padding:2px 0;letter-spacing:.02em;line-height:1.35}
+.fbtn .pair-tag.none{visibility:hidden;background:transparent}
+.fbtn .tileimg img.split-a{clip-path:polygon(0 0,100% 0,0 100%);object-position:32% 30%}
+.fbtn .tileimg img.split-b{clip-path:polygon(100% 0,100% 100%,0 100%);object-position:68% 70%}
 .fbtn .pair-tag.strong{background:rgba(185,28,28,.94)}
 .fbtn .pair-tag.weak{background:rgba(29,78,216,.94)}
 .pick-card .pick-chev{margin-left:auto;font-size:20px;color:var(--muted);transition:transform .15s ease;flex-shrink:0}
@@ -290,6 +293,18 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .viz-panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .viz-panel h3{font-size:13px;font-weight:900;margin:0 0 4px}
 .viz-panel h3 small{font-size:11px;color:var(--muted);font-weight:700;margin-left:6px}
+.growth-verdict{font-size:22px;font-weight:900;margin:2px 0 6px}
+.growth-cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:8px 0}
+.growth-cmp .gc{background:var(--surface2);border-radius:8px;padding:8px;text-align:center}
+.growth-cmp .gc .k{font-size:11px;color:var(--muted);font-weight:700}
+.growth-cmp .gc .v{font-size:20px;font-weight:900}
+.growth-cmp .gc .s{font-size:11px;color:var(--muted);font-weight:700}
+.growth-cmp .arr{font-size:20px;font-weight:900;color:var(--accent)}
+.growth-blocks{display:flex;align-items:flex-end;gap:3px;height:86px;margin-top:10px;border-bottom:2px solid var(--line);position:relative}
+.growth-blocks .gb{flex:1;border-radius:3px 3px 0 0;min-height:4px}
+.growth-blocks .half{position:absolute;left:0;right:0;bottom:50%;border-top:1px dashed var(--muted);opacity:.6}
+.growth-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700;margin-top:4px}
+
 .bar-vs{font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
 .bar-row{display:flex;align-items:center;gap:8px;margin-top:7px}
 .bar-row .bar-lbl{width:96px;flex-shrink:0;font-weight:700;font-size:12.5px}
@@ -2184,7 +2199,18 @@ function makeTile(name, selected, onPick, badge){
   var tw=document.createElement('span'); tw.className='tileimg'; tw.style.background=meta.c;
   var ini=document.createElement('span'); ini.className='ini'; ini.textContent=miiInitial(name);
   tw.appendChild(ini);
-  if(meta.s){
+  var PAIR_FACES={'ピーチ/デイジー':['ピーチ','デイジー'],'シモン/リヒター':['シモン','リヒター']};
+  if(PAIR_FACES[name]){
+    ini.style.display='none';
+    PAIR_FACES[name].forEach(function(pn,i){
+      var pimg=document.createElement('img');
+      pimg.alt=''; pimg.loading='lazy'; pimg.decoding='async';
+      pimg.className=i===0?'split-a':'split-b';
+      pimg.addEventListener('error',function(){ pimg.remove(); });
+      pimg.src=faceURL(pn);
+      tw.appendChild(pimg);
+    });
+  } else if(meta.s){
     /* Fallback initial stays hidden while a face image exists (some face
        webps have transparent areas, so the initial would show through on
        top of the artwork); it appears only if the image fails to load. */
@@ -2203,9 +2229,11 @@ function makeTile(name, selected, onPick, badge){
     tag.style.background=(FIGHTER_ICON[name]||{}).c||'';
     tw.appendChild(tag);
   }
-  if(badge){ var wt=document.createElement('span'); wt.className='pair-tag '+badge.cls; wt.textContent=badge.text; tw.appendChild(wt); }
+  var wt=null;
+  if(badge){ wt=document.createElement('span'); wt.className='pair-tag '+badge.cls; wt.textContent=badge.text; }
+  else if(badge===null){ wt=document.createElement('span'); wt.className='pair-tag none'; wt.textContent='得意 00%'; }
   var lb=document.createElement('span'); lb.className='fname'; lb.textContent=name;
-  b.appendChild(tw); b.appendChild(lb);
+  b.appendChild(tw); if(wt)b.appendChild(wt); b.appendChild(lb);
   b.addEventListener('click',function(){ onPick(name); });
   return b;
 }
@@ -3142,6 +3170,58 @@ function aggGspPoints(pts){
 }
 function fmtPct(v){ return Math.round(v*100)+'%'; }
 function barCls(rate){ return rate>=0.55?'hi':rate>=0.45?'mid':'lo'; }
+function growthPanelHTML(ms){
+  var counts={}; ms.forEach(function(m){ if(m.my)counts[m.my]=(counts[m.my]||0)+1; });
+  var main=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];})[0];
+  if(!main) return '';
+  var list=ms.filter(function(m){return m.my===main;});
+  if(list.length<40) return '';
+  function stats(arr){
+    var w=arr.filter(function(m){return m.res==='W';}).length;
+    var gs=arr.filter(function(m){return m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='';}).map(function(m){return Number(m.gsp);});
+    return {n:arr.length,w:w,rate:arr.length?w/arr.length:0,
+      gsp:gs.length?gs.reduce(function(a,b){return a+b;},0)/gs.length:null};
+  }
+  var K=Math.min(100,Math.floor(list.length/2));
+  var first=stats(list.slice(0,K)), last=stats(list.slice(-K));
+  /* GSP回帰の傾き（100戦あたり） */
+  var pts=[]; list.forEach(function(m,i){ if(m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='')pts.push([i,Number(m.gsp)]); });
+  var slope=null;
+  if(pts.length>=20){
+    var n=pts.length,sx=0,sy=0,sxy=0,sxx=0;
+    pts.forEach(function(p){sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sxx+=p[0]*p[0];});
+    var den=n*sxx-sx*sx; if(den)slope=(n*sxy-sx*sy)/den*100;
+  }
+  var rateDiff=(last.rate-first.rate)*100;
+  var verdict, vcolor;
+  if(slope!==null&&slope>150000&&rateDiff>-3){ verdict='上がってる ↑'; vcolor='var(--win)'; }
+  else if(slope!==null&&slope<-150000&&rateDiff<3){ verdict='下がってる ↓'; vcolor='var(--lose)'; }
+  else if(rateDiff>=8){ verdict='勝率は上がってる ↑'; vcolor='var(--win)'; }
+  else if(rateDiff<=-8){ verdict='勝率は下がってる ↓'; vcolor='var(--lose)'; }
+  else { verdict='横ばい →'; vcolor='inherit'; }
+  /* 50戦ブロックの勝率バー */
+  var blocks=[];
+  for(var i=0;i<list.length;i+=50){ var chunk=list.slice(i,i+50); if(chunk.length>=20||!blocks.length)blocks.push(stats(chunk)); }
+  var bars=blocks.map(function(b){
+    var h=Math.max(5,Math.round(b.rate*100));
+    var col=b.rate>=0.55?'var(--win)':(b.rate>=0.45?'#b45309':'var(--lose)');
+    return '<div class="gb" title="'+b.n+'戦 '+Math.round(b.rate*100)+'%" style="height:'+h+'%;background:'+col+'"></div>';
+  }).join('');
+  function man(v){ return v===null?'—':Math.round(v/10000).toLocaleString('ja-JP')+'万'; }
+  var html='<div class="viz-panel" style="grid-column:1/-1"><h3>上手くなってる？<small>'+esc(main)+'・'+list.length+'戦</small></h3>';
+  html+='<div class="growth-verdict" style="color:'+vcolor+'">'+verdict+'</div>';
+  if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">戦闘力の傾き：100戦あたり '+(slope>=0?'+':'−')+man(Math.abs(slope))+'</div>';
+  html+='<div class="growth-cmp">'
+    +'<div class="gc"><div class="k">最初の'+K+'戦</div><div class="v">'+Math.round(first.rate*100)+'%</div><div class="s">平均 '+man(first.gsp)+'</div></div>'
+    +'<div class="arr">→</div>'
+    +'<div class="gc"><div class="k">直近'+K+'戦</div><div class="v">'+Math.round(last.rate*100)+'%</div><div class="s">平均 '+man(last.gsp)+'</div></div></div>';
+  html+='<div style="font-size:12px;font-weight:700">勝率 '+(rateDiff>=0?'+':'')+Math.round(rateDiff)+'pt'
+    +(first.gsp!==null&&last.gsp!==null?(' ／ 平均戦闘力 '+(last.gsp>=first.gsp?'+':'−')+man(Math.abs(last.gsp-first.gsp))):'')+'</div>';
+  html+='<div class="growth-blocks"><div class="half"></div>'+bars+'</div>';
+  html+='<div class="growth-axis"><span>50戦ごとの勝率（点線=50%）</span><span>直近</span></div>';
+  html+='</div>';
+  return html;
+}
 function renderVizPanels(){
   var wrap=document.getElementById('vizPanels'); if(!wrap) return;
   var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
@@ -3157,6 +3237,7 @@ function renderVizPanels(){
     return '<div class="bar-row"><span class="bar-face">'+histCharHTML(r.k)+'</span><span class="bar-track"><span class="bar-fill '+barCls(r.rate)+'" style="display:block;width:'+Math.round(r.rate*100)+'%"></span></span><span class="bar-val">'+fmtPct(r.rate)+' <small>'+r.w+'-'+r.l+' ('+r.n+')</small></span></div>';
   }
   var html='<div class="viz-grid">';
+  html+=growthPanelHTML(ms);
   if(myRows.length>=2){
     html+='<div class="viz-panel"><h3>自キャラ別 勝率<small>3戦以上</small></h3>'+myRows.map(barHTML).join('')+'</div>';
   }
@@ -5570,12 +5651,14 @@ function recapData(){
   var pairAgg={};
   list.forEach(function(m){ if(!main||m.my!==main.k||!m.opp)return; var k=m.opp; if(!pairAgg[k])pairAgg[k]={k:k,w:0,l:0,n:0}; pairAgg[k].n++; if(m.res==='W')pairAgg[k].w++; else pairAgg[k].l++; });
   var pairs=Object.keys(pairAgg).map(function(k){var v=pairAgg[k]; v.rate=v.w/v.n; return v;}).filter(function(p){return p.n>=5;});
-  var strong=pairs.slice().sort(function(a,b){return b.rate-a.rate||b.n-a.n;})[0]||null;
-  var weak=pairs.slice().sort(function(a,b){return a.rate-b.rate||b.n-a.n;})[0]||null;
+  var strongList=pairs.slice().sort(function(a,b){return b.rate-a.rate||b.n-a.n;}).slice(0,3);
+  var weakList=pairs.slice().sort(function(a,b){return a.rate-b.rate||b.n-a.n;}).slice(0,3);
+  var strong=strongList[0]||null;
+  var weak=weakList[0]||null;
   var border=currentVipBorder();
   var latest=latestGspMatch();
   return {year:year,useYear:useYear,total:list.length,w:w,l:list.length-w,rate:list.length?w/list.length:0,
-    main:main,series:series,best:best,maxStreak:maxStreak,mostOpp:oppRows[0]||null,
+    main:main,myTop:myRows.slice(0,3),oppTop:oppRows.slice(0,3),series:series,best:best,maxStreak:maxStreak,mostOpp:oppRows[0]||null,strongList:strongList,weakList:weakList,
     strong:strong,weak:weak,border:border,latestGsp:latest?Number(latest.gsp):null};
 }
 var recapAnim=null, recapRecorder=null, recapChunks=[], recapBlob=null, recapFile=null;
@@ -5596,16 +5679,26 @@ function drawRecapFrame(ctx,W,H,t,data,imgs){
   function label(txt,y){ ctx.fillStyle=MUT; ctx.font='700 34px '+FAM; ctx.fillText(txt,W/2,y); }
   function big(txt,y,size,color){ ctx.fillStyle=color||'#fff'; fitFont(ctx,txt,W-110,size||110,'900',FAM); ctx.fillText(txt,W/2,y); }
   function face(img,x,y,w,h,r){ if(img) drawCover(ctx,img,x,y,w,h,r||18); else { ctx.fillStyle='#262626'; roundRectPath(ctx,x,y,w,h,r||18); ctx.fill(); } }
+  function rankRows(rows,imgArr,y,sub,color,compact){
+    var step=compact?132:168, fh=compact?92:116, fw=compact?150:190;
+    rows.forEach(function(r,i){
+      var ry=y+i*step;
+      ctx.fillStyle=i===0?(color||ACC):'#555552'; ctx.font='900 '+(compact?52:64)+'px '+FAM; ctx.textAlign='left';
+      ctx.fillText(String(i+1),70,ry+fh-20);
+      face(imgArr[i],150,ry,fw,fh,14);
+      ctx.fillStyle='#fff'; fitFont(ctx,r.k,W-430,compact?46:52,'900',FAM); ctx.fillText(r.k,372,ry+(compact?50:62));
+      ctx.fillStyle=MUT; ctx.font='700 '+(compact?28:32)+'px '+FAM; ctx.fillText(sub(r),372,ry+(compact?90:112));
+      ctx.textAlign='center';
+    });
+  }
   if(idx===0){
     label(data.useYear?(data.year+'年の戦績'):'これまでの戦績',430);
     big(Math.round(data.total*easeOut(Math.min(1,lt/0.6)))+'戦',620,190);
     label(data.w+'勝 '+data.l+'敗・勝率 '+Math.round(data.rate*1000)/10+'%',730);
     if(imgs.main) face(imgs.main,W/2-230,820,460,280,20);
   }else if(idx===1){
-    label('よく使ったキャラ',380);
-    if(imgs.main) face(imgs.main,90,450,W-180,400,22);
-    big(data.main?data.main.k:'—',1010,96);
-    if(data.main) label(data.main.n+'戦・'+data.main.w+'勝'+data.main.l+'敗・勝率 '+Math.round(data.main.rate*100)+'%',1090);
+    label('よく使ったキャラ',330);
+    rankRows(data.myTop||[],imgs.myTop||[],420,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';});
   }else if(idx===2){
     label('戦闘力の推移',330);
     var pts=data.series, GX=70,GY=420,GW=W-140,GH=560;
@@ -5629,27 +5722,19 @@ function drawRecapFrame(ctx,W,H,t,data,imgs){
     }
     if(data.best){ label('最高戦闘力',GY+GH+110); big(fmtGsp(data.best.gsp),GY+GH+225,104,'#fbbf24'); }
   }else if(idx===3){
-    label('得意な対面',300);
-    if(data.strong){
-      if(imgs.strong) face(imgs.strong,W/2-190,350,380,232,18);
-      big(data.strong.k,680,72,'#f87171');
-      label(data.strong.n+'戦・勝率 '+Math.round(data.strong.rate*100)+'%',745);
-    } else big('—',560,80);
-    label('苦手な対面',900);
-    if(data.weak){
-      if(imgs.weak) face(imgs.weak,W/2-190,950,380,232,18);
-      big(data.weak.k,1280,72,'#60a5fa');
-      label(data.weak.n+'戦・勝率 '+Math.round(data.weak.rate*100)+'%',1345);
-    } else big('—',1160,80);
+    label('得意な対面',270);
+    if(data.strongList&&data.strongList.length)
+      rankRows(data.strongList,imgs.strongTop||[],320,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';},'#f87171',true);
+    else big('—',480,80);
+    label('苦手な対面',790);
+    if(data.weakList&&data.weakList.length)
+      rankRows(data.weakList,imgs.weakTop||[],840,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';},'#60a5fa',true);
+    else big('—',1000,80);
   }else if(idx===4){
     label('最長連勝',430);
     big(data.maxStreak+'連勝',630,170,ACC);
-    if(data.mostOpp){
-      label('よく当たった相手',820);
-      if(imgs.mostOpp) face(imgs.mostOpp,W/2-190,880,380,232,18);
-      big(data.mostOpp.k,1210,72);
-      label(data.mostOpp.n+'戦',1275);
-    }
+    label('よく当たった相手',790);
+    rankRows(data.oppTop||[],imgs.oppTop||[],850,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';});
   }else{
     if(imgs.main) face(imgs.main,90,300,W-180,360,22);
     label(data.useYear?(data.year+'年まとめ'):'まとめ',800);
@@ -5671,10 +5756,10 @@ function openRecap(){
   modal.hidden=false; back.hidden=false;
   vid.hidden=true; cv.hidden=false; saveBtn.disabled=true; recapBlob=null; recapFile=null;
   msg.textContent='再生中…終わると保存できます';
-  var names={main:data.main?data.main.k:'',strong:data.strong?data.strong.k:'',weak:data.weak?data.weak.k:'',mostOpp:data.mostOpp?data.mostOpp.k:''};
-  Promise.all([loadFighterImg(names.main),loadFighterImg(names.strong),loadFighterImg(names.weak),loadFighterImg(names.mostOpp)])
+  function loadRows(rows){ return Promise.all((rows||[]).map(function(r){return loadFighterImg(r.k);})); }
+  Promise.all([loadFighterImg(data.main?data.main.k:''),loadRows(data.myTop),loadRows(data.strongList),loadRows(data.weakList),loadRows(data.oppTop)])
   .then(function(arr){
-    var imgs={main:arr[0],strong:arr[1],weak:arr[2],mostOpp:arr[3]};
+    var imgs={main:arr[0],myTop:arr[1],strongTop:arr[2],weakTop:arr[3],oppTop:arr[4]};
     var W=720,H=1280; cv.width=W; cv.height=H;
     var ctx=cv.getContext('2d');
     var DUR=18000, start=null;
