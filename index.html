@@ -304,6 +304,9 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .growth-blocks .gb{flex:1;border-radius:3px 3px 0 0;min-height:4px}
 .growth-blocks .half{position:absolute;left:0;right:0;bottom:50%;border-top:1px dashed var(--muted);opacity:.6}
 .growth-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700;margin-top:4px}
+.growth-chars{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.growth-chars button{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer}
+.growth-chars button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 .bar-vs{font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
 .bar-row{display:flex;align-items:center;gap:8px;margin-top:7px}
@@ -3170,10 +3173,12 @@ function aggGspPoints(pts){
 }
 function fmtPct(v){ return Math.round(v*100)+'%'; }
 function barCls(rate){ return rate>=0.55?'hi':rate>=0.45?'mid':'lo'; }
+var growthChar='';
 function growthPanelHTML(ms){
   var counts={}; ms.forEach(function(m){ if(m.my)counts[m.my]=(counts[m.my]||0)+1; });
-  var main=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];})[0];
-  if(!main) return '';
+  var chars=Object.keys(counts).filter(function(k){return counts[k]>=40;}).sort(function(a,b){return counts[b]-counts[a];});
+  if(!chars.length) return '';
+  var main=(growthChar&&chars.indexOf(growthChar)>=0)?growthChar:chars[0];
   var list=ms.filter(function(m){return m.my===main;});
   if(list.length<40) return '';
   function stats(arr){
@@ -3209,6 +3214,11 @@ function growthPanelHTML(ms){
   }).join('');
   function man(v){ return v===null?'—':Math.round(v/10000).toLocaleString('ja-JP')+'万'; }
   var html='<div class="viz-panel" style="grid-column:1/-1"><h3>上手くなってる？<small>'+esc(main)+'・'+list.length+'戦</small></h3>';
+  if(chars.length>1){
+    html+='<div class="growth-chars">'+chars.map(function(c){
+      return '<button type="button" data-growth-char="'+esc(c)+'" class="'+(c===main?'on':'')+'">'+esc(c)+' '+counts[c]+'戦</button>';
+    }).join('')+'</div>';
+  }
   html+='<div class="growth-verdict" style="color:'+vcolor+'">'+verdict+'</div>';
   if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">戦闘力の傾き：100戦あたり '+(slope>=0?'+':'−')+man(Math.abs(slope))+'</div>';
   html+='<div class="growth-cmp">'
@@ -3320,6 +3330,7 @@ function renderVizPanels(){
   if(html==='<div class="viz-grid"></div>'){ wrap.innerHTML=''; return; }
   wrap.innerHTML=html;
   wrap.querySelectorAll('[data-per]').forEach(function(b){ b.addEventListener('click',function(){ periodMode=b.getAttribute('data-per'); renderVizPanels(); }); });
+  wrap.querySelectorAll('[data-growth-char]').forEach(function(b){ b.addEventListener('click',function(){ growthChar=b.getAttribute('data-growth-char'); renderVizPanels(); }); });
 }
 function renderChart(){
   var box=document.getElementById('chartBox');
