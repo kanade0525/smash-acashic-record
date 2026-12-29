@@ -3198,9 +3198,11 @@ function growthPanelHTML(ms){
     var den=n*sxx-sx*sx; if(den)slope=(n*sxy-sx*sy)/den*100;
   }
   var rateDiff=(last.rate-first.rate)*100;
+  /* 戦闘力が上がるほど相手も強くなる。同じ勝率を保てているだけでも
+     実質は上達しているので、判定は戦闘力の傾きを主軸にする。 */
   var verdict, vcolor;
-  if(slope!==null&&slope>150000&&rateDiff>-3){ verdict='上がってる ↑'; vcolor='var(--win)'; }
-  else if(slope!==null&&slope<-150000&&rateDiff<3){ verdict='下がってる ↓'; vcolor='var(--lose)'; }
+  if(slope!==null&&slope>80000){ verdict='上がってる ↑'; vcolor='var(--win)'; }
+  else if(slope!==null&&slope<-80000){ verdict='下がってる ↓'; vcolor='var(--lose)'; }
   else if(rateDiff>=8){ verdict='勝率は上がってる ↑'; vcolor='var(--win)'; }
   else if(rateDiff<=-8){ verdict='勝率は下がってる ↓'; vcolor='var(--lose)'; }
   else { verdict='横ばい →'; vcolor='inherit'; }
@@ -3221,6 +3223,7 @@ function growthPanelHTML(ms){
   }
   html+='<div class="growth-verdict" style="color:'+vcolor+'">'+verdict+'</div>';
   if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">戦闘力の傾き：100戦あたり '+(slope>=0?'+':'−')+man(Math.abs(slope))+'</div>';
+  if(slope!==null&&slope>80000&&Math.abs(rateDiff)<8) html+='<div style="font-size:12px;font-weight:700">勝率が同じでも、強い相手と当たって保ててる分だけ上達してる</div>';
   html+='<div class="growth-cmp">'
     +'<div class="gc"><div class="k">最初の'+K+'戦</div><div class="v">'+Math.round(first.rate*100)+'%</div><div class="s">平均 '+man(first.gsp)+'</div></div>'
     +'<div class="arr">→</div>'
