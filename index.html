@@ -3263,6 +3263,22 @@ function growthPanelHTML(ms){
     +(first.gsp!==null&&last.gsp!==null?(' ／ 平均戦闘力 '+(last.gsp>=first.gsp?'+':'−')+man(Math.abs(last.gsp-first.gsp))):'')+'</div>';
   html+='<div class="growth-blocks"><div class="half"></div>'+bars+'</div>';
   html+='<div class="growth-axis"><span>50戦ごとの勝率（点線=50%）</span><span>直近</span></div>';
+  /* 練習すべき対面：よく当たって勝てていない順（遭遇数×負け越し幅） */
+  var oppAgg={};
+  list.forEach(function(m){ if(!m.opp)return; if(!oppAgg[m.opp])oppAgg[m.opp]={k:m.opp,w:0,n:0}; oppAgg[m.opp].n++; if(m.res==='W')oppAgg[m.opp].w++; });
+  var practice=Object.keys(oppAgg).map(function(k){ var v=oppAgg[k]; v.rate=v.w/v.n; v.score=v.n*(0.5-v.rate); return v; })
+    .filter(function(r){return r.n>=5&&r.rate<0.5;})
+    .sort(function(a,b){return b.score-a.score;}).slice(0,5);
+  if(practice.length){
+    html+='<div style="font-size:13px;font-weight:900;margin-top:12px">練習すべき対面<small style="color:var(--muted);font-weight:700;margin-left:6px">よく当たって勝ててない順</small></div>';
+    html+=practice.map(function(r){
+      var gain=Math.round((0.5-r.rate)*100);
+      return '<div class="bar-row"><span class="bar-face">'+histCharHTML(r.k)+'</span>'
+        +'<span class="bar-track"><span class="bar-fill lo" style="display:block;width:'+Math.round(r.rate*100)+'%"></span></span>'
+        +'<span class="bar-val">'+Math.round(r.rate*100)+'% <small>'+r.w+'-'+(r.n-r.w)+' ('+r.n+'戦)</small></span></div>'
+        +'<div style="font-size:11px;color:var(--muted);font-weight:700;margin:-2px 0 4px 52px">'+esc(r.k)+'戦を五分にできれば、その対面100戦あたり約+'+gain+'勝</div>';
+    }).join('');
+  }
   html+='</div>';
   return html;
 }
