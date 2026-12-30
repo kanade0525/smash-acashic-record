@@ -3224,6 +3224,37 @@ function growthPanelHTML(ms){
   html+='<div class="growth-verdict" style="color:'+vcolor+'">'+verdict+'</div>';
   if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">戦闘力の傾き：100戦あたり '+(slope>=0?'+':'−')+man(Math.abs(slope))+'</div>';
   if(slope!==null&&slope>80000&&Math.abs(rateDiff)<8) html+='<div style="font-size:12px;font-weight:700">勝率が同じでも、強い相手と当たって保ててる分だけ上達してる</div>';
+  /* VIP到達予測：今の傾きと対戦ペースが続いた場合 */
+  var curGsp=null;
+  for(var gi=list.length-1;gi>=0;gi--){ if(list[gi].gsp!==null&&list[gi].gsp!==undefined&&list[gi].gsp!==''){ curGsp=Number(list[gi].gsp); break; } }
+  if(curGsp!==null&&typeof currentVipBorder==='function'){
+    var border=currentVipBorder();
+    if(curGsp>=border){
+      html+='<div style="font-size:13px;font-weight:900;margin-top:6px">VIP到達済み（現在 '+man(curGsp)+'）</div>';
+    } else if(slope!==null&&slope>0){
+      /* 予測は直近200戦の傾きで。昔の停滞に引っ張られないように */
+      var rpts=pts.slice(-200), rslope=slope;
+      if(rpts.length>=30){
+        var rn=rpts.length,rsx=0,rsy=0,rsxy=0,rsxx=0;
+        rpts.forEach(function(p){rsx+=p[0];rsy+=p[1];rsxy+=p[0]*p[1];rsxx+=p[0]*p[0];});
+        var rden=rn*rsxx-rsx*rsx; if(rden)rslope=(rn*rsxy-rsx*rsy)/rden*100;
+      }
+      if(rslope<=0)rslope=slope;
+      var needMatches=Math.ceil((border-curGsp)/rslope*100);
+      var now=Date.now(), recent=list.filter(function(m){return m.ts>now-30*86400000;}).length;
+      var perDay=recent/30;
+      var paceTxt='';
+      if(perDay>=0.5){
+        var days=Math.ceil(needMatches/perDay);
+        var eta=new Date(now+days*86400000);
+        paceTxt=' ／ 今のペース（1日約'+(Math.round(perDay*10)/10)+'戦）だと約'+days+'日後・'+eta.getFullYear()+'/'+(eta.getMonth()+1)+'/'+eta.getDate()+'ごろ';
+      }
+      html+='<div style="font-size:13px;font-weight:900;margin-top:6px">VIP予測：あと約'+needMatches.toLocaleString('ja-JP')+'戦'+paceTxt+'</div>';
+      html+='<div style="font-size:11px;color:var(--muted);font-weight:700">現在 '+man(curGsp)+' ／ ボーダー約'+man(border)+' ／ 直近200戦の傾きが続いた場合。上がるほど伸びは鈍るので実際はもう少しかかる</div>';
+    } else {
+      html+='<div style="font-size:13px;font-weight:900;margin-top:6px">VIP予測：今の傾きだと届かない（現在 '+man(curGsp)+' ／ ボーダー約'+man(border)+'）</div>';
+    }
+  }
   html+='<div class="growth-cmp">'
     +'<div class="gc"><div class="k">最初の'+K+'戦</div><div class="v">'+Math.round(first.rate*100)+'%</div><div class="s">平均 '+man(first.gsp)+'</div></div>'
     +'<div class="arr">→</div>'
