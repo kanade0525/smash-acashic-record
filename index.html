@@ -3222,15 +3222,14 @@ function growthPanelHTML(ms){
     }).join('')+'</div>';
   }
   html+='<div class="growth-verdict" style="color:'+vcolor+'">'+verdict+'</div>';
-  if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">戦闘力の傾き：100戦あたり '+(slope>=0?'+':'−')+man(Math.abs(slope))+'</div>';
-  if(slope!==null&&slope>80000&&Math.abs(rateDiff)<8) html+='<div style="font-size:12px;font-weight:700">勝率が同じでも、強い相手と当たって保ててる分だけ上達してる</div>';
+  if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">傾き '+(slope>=0?'+':'−')+man(Math.abs(slope))+'/100戦</div>';
   /* VIP到達予測：今の傾きと対戦ペースが続いた場合 */
   var curGsp=null;
   for(var gi=list.length-1;gi>=0;gi--){ if(list[gi].gsp!==null&&list[gi].gsp!==undefined&&list[gi].gsp!==''){ curGsp=Number(list[gi].gsp); break; } }
   if(curGsp!==null&&typeof currentVipBorder==='function'){
     var border=currentVipBorder();
     if(curGsp>=border){
-      html+='<div style="font-size:13px;font-weight:900;margin-top:6px">VIP到達済み（現在 '+man(curGsp)+'）</div>';
+      html+='<div style="font-size:15px;font-weight:900;margin-top:6px">VIP到達済み '+man(curGsp)+'</div>';
     } else if(slope!==null&&slope>0){
       /* 予測は直近200戦の傾きで。昔の停滞に引っ張られないように */
       var rpts=pts.slice(-200), rslope=slope;
@@ -3247,12 +3246,13 @@ function growthPanelHTML(ms){
       if(perDay>=0.5){
         var days=Math.ceil(needMatches/perDay);
         var eta=new Date(now+days*86400000);
-        paceTxt=' ／ 今のペース（1日約'+(Math.round(perDay*10)/10)+'戦）だと約'+days+'日後・'+eta.getFullYear()+'/'+(eta.getMonth()+1)+'/'+eta.getDate()+'ごろ';
+        paceTxt='・約'+days+'日後（'+eta.getFullYear()+'/'+(eta.getMonth()+1)+'/'+eta.getDate()+'）';
       }
-      html+='<div style="font-size:13px;font-weight:900;margin-top:6px">VIP予測：あと約'+needMatches.toLocaleString('ja-JP')+'戦'+paceTxt+'</div>';
-      html+='<div style="font-size:11px;color:var(--muted);font-weight:700">現在 '+man(curGsp)+' ／ ボーダー約'+man(border)+' ／ 直近200戦の傾きが続いた場合。上がるほど伸びは鈍るので実際はもう少しかかる</div>';
+      html+='<div style="font-size:15px;font-weight:900;margin-top:6px">VIPまで約'+needMatches.toLocaleString('ja-JP')+'戦'+paceTxt+'</div>';
+      html+='<div style="font-size:11px;color:var(--muted);font-weight:700">'+man(curGsp)+' / ボーダー'+man(border)+'</div>';
     } else {
-      html+='<div style="font-size:13px;font-weight:900;margin-top:6px">VIP予測：今の傾きだと届かない（現在 '+man(curGsp)+' ／ ボーダー約'+man(border)+'）</div>';
+      html+='<div style="font-size:15px;font-weight:900;margin-top:6px">VIPまで届かない傾き</div>';
+      html+='<div style="font-size:11px;color:var(--muted);font-weight:700">'+man(curGsp)+' / ボーダー'+man(border)+'</div>';
     }
   }
   html+='<div class="growth-cmp">'
@@ -3262,7 +3262,7 @@ function growthPanelHTML(ms){
   html+='<div style="font-size:12px;font-weight:700">勝率 '+(rateDiff>=0?'+':'')+Math.round(rateDiff)+'pt'
     +(first.gsp!==null&&last.gsp!==null?(' ／ 平均戦闘力 '+(last.gsp>=first.gsp?'+':'−')+man(Math.abs(last.gsp-first.gsp))):'')+'</div>';
   html+='<div class="growth-blocks"><div class="half"></div>'+bars+'</div>';
-  html+='<div class="growth-axis"><span>50戦ごとの勝率（点線=50%）</span><span>直近</span></div>';
+  html+='<div class="growth-axis"><span>50戦ごと勝率</span><span>直近</span></div>';
   /* 練習すべき対面：よく当たって勝てていない順（遭遇数×負け越し幅） */
   var oppAgg={};
   list.forEach(function(m){ if(!m.opp)return; if(!oppAgg[m.opp])oppAgg[m.opp]={k:m.opp,w:0,n:0}; oppAgg[m.opp].n++; if(m.res==='W')oppAgg[m.opp].w++; });
@@ -3270,13 +3270,12 @@ function growthPanelHTML(ms){
     .filter(function(r){return r.n>=5&&r.rate<0.5;})
     .sort(function(a,b){return b.score-a.score;}).slice(0,5);
   if(practice.length){
-    html+='<div style="font-size:13px;font-weight:900;margin-top:12px">練習すべき対面<small style="color:var(--muted);font-weight:700;margin-left:6px">よく当たって勝ててない順</small></div>';
+    html+='<div style="font-size:13px;font-weight:900;margin-top:12px">練習すべき対面</div>';
     html+=practice.map(function(r){
       var gain=Math.round((0.5-r.rate)*100);
       return '<div class="bar-row"><span class="bar-face">'+histCharHTML(r.k)+'</span>'
         +'<span class="bar-track"><span class="bar-fill lo" style="display:block;width:'+Math.round(r.rate*100)+'%"></span></span>'
-        +'<span class="bar-val">'+Math.round(r.rate*100)+'% <small>'+r.w+'-'+(r.n-r.w)+' ('+r.n+'戦)</small></span></div>'
-        +'<div style="font-size:11px;color:var(--muted);font-weight:700;margin:-2px 0 4px 52px">'+esc(r.k)+'戦を五分にできれば、その対面100戦あたり約+'+gain+'勝</div>';
+        +'<span class="bar-val">'+Math.round(r.rate*100)+'% <small>'+r.w+'-'+(r.n-r.w)+' ('+r.n+'戦) 五分で+'+gain+'勝/100戦</small></span></div>';
     }).join('');
   }
   html+='</div>';
