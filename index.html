@@ -3254,12 +3254,24 @@ function growthPanelHTML(ms){
       html+='<div style="font-size:11px;color:var(--muted);font-weight:700">'+man(curGsp)+' / ボーダー'+man(border)+'</div>';
     }
   }
-  html+='<div class="growth-cmp">'
-    +'<div class="gc"><div class="k">最初の'+K+'戦</div><div class="v">'+Math.round(first.rate*100)+'%</div><div class="s">平均 '+man(first.gsp)+'</div></div>'
-    +'<div class="arr">→</div>'
-    +'<div class="gc"><div class="k">直近'+K+'戦</div><div class="v">'+Math.round(last.rate*100)+'%</div><div class="s">平均 '+man(last.gsp)+'</div></div></div>';
-  html+='<div style="font-size:12px;font-weight:700">勝率 '+(rateDiff>=0?'+':'')+Math.round(rateDiff)+'pt'
-    +(first.gsp!==null&&last.gsp!==null?(' ／ 平均戦闘力 '+(last.gsp>=first.gsp?'+':'−')+man(Math.abs(last.gsp-first.gsp))):'')+'</div>';
+  /* 100戦ごとの推移：最初／300〜201戦前／200〜101戦前／直近 */
+  function segStats(arr){
+    if(!arr.length)return null;
+    var w=arr.filter(function(m){return m.res==='W';}).length;
+    var gs=arr.map(function(m){return m.gsp;}).filter(function(g){return g!==null&&g!==undefined&&g!=='';}).map(Number);
+    return {n:arr.length,rate:w/arr.length,gsp:gs.length?gs.reduce(function(x,y){return x+y;},0)/gs.length:null};
+  }
+  var segs=[['最初'+K+'戦',first]];
+  if(list.length>=300)segs.push(['300〜201戦前',segStats(list.slice(-300,-200))]);
+  if(list.length>=200)segs.push(['200〜101戦前',segStats(list.slice(-200,-100))]);
+  segs.push(['直近'+K+'戦',last]);
+  html+='<div style="margin:8px 0">'+segs.map(function(sg,i){
+    var v=sg[1], prev=i>0?segs[i-1][1]:null;
+    var d='';
+    if(prev&&v.gsp!==null&&prev.gsp!==null)d=' <small style="color:var(--muted)">平均 '+(v.gsp>=prev.gsp?'+':'−')+man(Math.abs(v.gsp-prev.gsp))+'</small>';
+    return '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:3px 0;border-bottom:1px solid var(--line)">'
+      +'<span style="color:var(--muted)">'+sg[0]+'</span><span>'+Math.round(v.rate*100)+'%・平均 '+man(v.gsp)+d+'</span></div>';
+  }).join('')+'</div>';
   html+='<div class="growth-blocks"><div class="half"></div>'+bars+'</div>';
   html+='<div class="growth-axis"><span>50戦ごと勝率</span><span>直近</span></div>';
   /* 練習すべき対面：よく当たって勝てていない順（遭遇数×負け越し幅） */
