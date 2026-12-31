@@ -3237,17 +3237,19 @@ function growthPanelHTML(ms){
     if(curGsp>=border){
       html+='<div style="font-size:15px;font-weight:900;margin-top:6px">VIP到達済み '+man(curGsp)+'</div>';
     } else if(slope!==null&&slope>0){
-      /* 予測は全期間の傾きで。直近だけだと1戦の勝敗で予測が何倍にも振れる */
-      var needMatches=Math.ceil((border-curGsp)/slope*100);
+      /* 予測は全期間の傾きで。直近だけだと1戦の勝敗で予測が何倍にも振れる。
+         ボーダー自体も1日約1,440上がるので、その分を差し引く */
       var now=Date.now(), recent=list.filter(function(m){return m.ts>now-30*86400000;}).length;
       var perDay=recent/30;
+      var effPerMatch=slope/100-(perDay>=0.5?1440/perDay:0);
+      var needMatches=effPerMatch>0?Math.ceil((border-curGsp)/effPerMatch):Infinity;
       var paceTxt='';
       if(perDay>=0.5){
         var days=Math.ceil(needMatches/perDay);
         var eta=new Date(now+days*86400000);
         paceTxt='・約'+days+'日後（'+eta.getFullYear()+'/'+(eta.getMonth()+1)+'/'+eta.getDate()+'）';
       }
-      html+='<div style="font-size:15px;font-weight:900;margin-top:6px">VIPまで約'+needMatches.toLocaleString('ja-JP')+'戦'+paceTxt+'</div>';
+      html+='<div style="font-size:15px;font-weight:900;margin-top:6px">'+(isFinite(needMatches)?('VIPまで約'+needMatches.toLocaleString('ja-JP')+'戦'+paceTxt):'VIPまで届かないペース')+'</div>';
       html+='<div style="font-size:11px;color:var(--muted);font-weight:700">'+man(curGsp)+' / ボーダー'+man(border)+'</div>';
     } else {
       html+='<div style="font-size:15px;font-weight:900;margin-top:6px">VIPまで届かない傾き</div>';
