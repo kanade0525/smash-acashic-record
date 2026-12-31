@@ -3272,8 +3272,26 @@ function growthPanelHTML(ms){
     return '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:3px 0;border-bottom:1px solid var(--line)">'
       +'<span style="color:var(--muted)">'+sg[0]+'</span><span>'+Math.round(v.rate*100)+'%・平均 '+man(v.gsp)+d+'</span></div>';
   }).join('')+'</div>';
-  html+='<div class="growth-blocks"><div class="half"></div>'+bars+'</div>';
-  html+='<div class="growth-axis"><span>50戦ごと勝率</span><span>直近</span></div>';
+  /* 平均戦闘力の折れ線を勝率バーに重ねる */
+  var avgLine='';
+  var avgs=blocks.map(function(b){return b.gsp;});
+  if(avgs.length>=2&&avgs.every(function(v){return v!==null;})){
+    var mn=Math.min.apply(null,avgs), mx=Math.max.apply(null,avgs), rng=(mx-mn)||1;
+    var ptsStr=avgs.map(function(v,i){
+      var x=((i+0.5)/avgs.length*100).toFixed(1);
+      var y=(88-(v-mn)/rng*76).toFixed(1);
+      return x+','+y;
+    }).join(' ');
+    var dots=avgs.map(function(v,i){
+      var x=((i+0.5)/avgs.length*100).toFixed(1);
+      var y=(88-(v-mn)/rng*76).toFixed(1);
+      return '<circle cx="'+x+'" cy="'+y+'" r="1.6" fill="var(--ink)"/>';
+    }).join('');
+    avgLine='<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">'
+      +'<polyline points="'+ptsStr+'" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>'+dots+'</svg>';
+  }
+  html+='<div class="growth-blocks"><div class="half"></div>'+bars+avgLine+'</div>';
+  html+='<div class="growth-axis"><span>50戦ごと勝率（線=平均戦闘力）</span><span>直近</span></div>';
   /* 練習すべき対面：よく当たって勝てていない順（遭遇数×負け越し幅） */
   var oppAgg={};
   list.forEach(function(m){ if(!m.opp)return; if(!oppAgg[m.opp])oppAgg[m.opp]={k:m.opp,w:0,n:0}; oppAgg[m.opp].n++; if(m.res==='W')oppAgg[m.opp].w++; });
