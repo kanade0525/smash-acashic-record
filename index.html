@@ -2639,13 +2639,20 @@ function pairRecord(my,opp){
   store.matches.forEach(function(m){ if(m.my===my&&m.opp===opp){ if(m.res==='W')w++; else l++; } });
   return {w:w,l:l,n:w+l,rate:(w+l)?w/(w+l):null};
 }
+function wilson(w,n){ /* 勝率の95%信頼区間 */
+  if(!n)return[0,1];
+  var z=1.96,p=w/n,d=1+z*z/n,c=(p+z*z/(2*n))/d;
+  var h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;
+  return[Math.max(0,c-h),Math.min(1,c+h)];
+}
+function shrunkRate(w,n){ return (w+5)/(n+10); } /* 事前50%・強さ10戦の縮小推定 */
 function pairBadge(opp){
   if(!store.myChar) return null;
   var p=pairRecord(store.myChar,opp);
   if(p.n<10) return null;
-  var chip='';
-  if(p.rate>=0.6) chip='<span class="pair-chip strong">得意</span>';
-  else if(p.rate<=0.4) chip='<span class="pair-chip weak">苦手</span>';
+  var ci=wilson(p.w,p.n), chip='';
+  if(ci[0]>0.5) chip='<span class="pair-chip strong">得意</span>';
+  else if(ci[1]<0.5) chip='<span class="pair-chip weak">苦手</span>';
   return {html:chip+Math.round(p.rate*100)+'%'};
 }
 function buildGrid(el, selected, onPick, badgeFn){
@@ -3197,11 +3204,18 @@ function growthPanelHTML(ms){
   var first=stats(list.slice(0,K)), last=stats(list.slice(-K));
   /* GSP回帰の傾き（100戦あたり） */
   var pts=[]; list.forEach(function(m,i){ if(m.gsp!==null&&m.gsp!==undefined&&m.gsp!=='')pts.push([i,Number(m.gsp)]); });
-  var slope=null;
+  var slope=null, slopeSE=null;
   if(pts.length>=20){
     var n=pts.length,sx=0,sy=0,sxy=0,sxx=0;
     pts.forEach(function(p){sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sxx+=p[0]*p[0];});
-    var den=n*sxx-sx*sx; if(den)slope=(n*sxy-sx*sy)/den*100;
+    var den=n*sxx-sx*sx;
+    if(den){
+      var b=(n*sxy-sx*sy)/den, a=(sy-b*sx)/n;
+      slope=b*100;
+      var sse=0; pts.forEach(function(p){var r=p[1]-(a+b*p[0]);sse+=r*r;});
+      var s2=sse/Math.max(1,n-2), sxxc=sxx-sx*sx/n;
+      if(sxxc>0)slopeSE=Math.sqrt(s2/sxxc)*100;
+    }
   }
   var rateDiff=(last.rate-first.rate)*100;
   /* 戦闘力が上がるほど相手も強くなる。同じ勝率を保てているだけでも
@@ -3228,7 +3242,7 @@ function growthPanelHTML(ms){
     }).join('')+'</div>';
   }
   html+='<div class="growth-verdict" style="color:'+vcolor+'">'+verdict+'</div>';
-  if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">傾き '+(slope>=0?'+':'−')+man(Math.abs(slope))+'/100戦</div>';
+  if(slope!==null) html+='<div style="font-size:12px;color:var(--muted);font-weight:700">傾き '+(slope>=0?'+':'−')+man(Math.abs(slope))+(slopeSE!==null?(' ±'+man(2*slopeSE)):'')+'/100戦</div>';
   /* VIP到達予測：今の傾きと対戦ペースが続いた場合 */
   var curGsp=null;
   for(var gi=list.length-1;gi>=0;gi--){ if(list[gi].gsp!==null&&list[gi].gsp!==undefined&&list[gi].gsp!==''){ curGsp=Number(list[gi].gsp); break; } }
@@ -3271,8 +3285,9 @@ function growthPanelHTML(ms){
     var v=sg[1], prev=i>0?segs[i-1][1]:null;
     var d='';
     if(prev&&v.gsp!==null&&prev.gsp!==null)d=' <small style="color:var(--muted)">平均 '+(v.gsp>=prev.gsp?'+':'−')+man(Math.abs(v.gsp-prev.gsp))+'</small>';
+    var ci=wilson(Math.round(v.rate*v.n),v.n);
     return '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:3px 0;border-bottom:1px solid var(--line)">'
-      +'<span style="color:var(--muted)">'+sg[0]+'</span><span>'+Math.round(v.rate*100)+'%・平均 '+man(v.gsp)+d+'</span></div>';
+      +'<span style="color:var(--muted)">'+sg[0]+'</span><span>'+Math.round(v.rate*100)+'%<small style="color:var(--muted)"> ('+Math.round(ci[0]*100)+'〜'+Math.round(ci[1]*100)+')</small>・平均 '+man(v.gsp)+d+'</span></div>';
   }).join('')+'</div>';
   /* 平均戦闘力の折れ線を勝率バーに重ねる */
   var avgLine='';
@@ -3297,16 +3312,17 @@ function growthPanelHTML(ms){
   /* 練習すべき対面：よく当たって勝てていない順（遭遇数×負け越し幅） */
   var oppAgg={};
   list.forEach(function(m){ if(!m.opp)return; if(!oppAgg[m.opp])oppAgg[m.opp]={k:m.opp,w:0,n:0}; oppAgg[m.opp].n++; if(m.res==='W')oppAgg[m.opp].w++; });
-  var practice=Object.keys(oppAgg).map(function(k){ var v=oppAgg[k]; v.rate=v.w/v.n; v.score=v.n*(0.5-v.rate); return v; })
-    .filter(function(r){return r.n>=5&&r.rate<0.5;})
+  var practice=Object.keys(oppAgg).map(function(k){ var v=oppAgg[k]; v.rate=v.w/v.n; v.shrunk=shrunkRate(v.w,v.n); v.score=v.n*(0.5-v.shrunk); return v; })
+    .filter(function(r){return r.n>=5&&r.shrunk<0.5;})
     .sort(function(a,b){return b.score-a.score;}).slice(0,5);
   if(practice.length){
     html+='<div style="font-size:13px;font-weight:900;margin-top:12px">練習すべき対面</div>';
     html+=practice.map(function(r){
-      var gain=Math.round((0.5-r.rate)*100);
+      var gain=Math.round((0.5-r.shrunk)*100);
+      var rci=wilson(r.w,r.n);
       return '<div class="bar-row"><span class="bar-face">'+histCharHTML(r.k)+'</span>'
         +'<span class="bar-track"><span class="bar-fill lo" style="display:block;width:'+Math.round(r.rate*100)+'%"></span></span>'
-        +'<span class="bar-val">'+Math.round(r.rate*100)+'% <small>'+r.w+'-'+(r.n-r.w)+' ('+r.n+'戦) 五分で+'+gain+'勝/100戦</small></span></div>';
+        +'<span class="bar-val">'+Math.round(r.rate*100)+'% <small>'+r.w+'-'+(r.n-r.w)+' ('+r.n+'戦・'+Math.round(rci[0]*100)+'〜'+Math.round(rci[1]*100)+'%) 五分で+'+gain+'勝/100戦</small></span></div>';
     }).join('');
   }
   html+='</div>';
