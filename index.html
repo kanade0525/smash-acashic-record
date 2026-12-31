@@ -3237,15 +3237,8 @@ function growthPanelHTML(ms){
     if(curGsp>=border){
       html+='<div style="font-size:15px;font-weight:900;margin-top:6px">VIP到達済み '+man(curGsp)+'</div>';
     } else if(slope!==null&&slope>0){
-      /* 予測は直近200戦の傾きで。昔の停滞に引っ張られないように */
-      var rpts=pts.slice(-200), rslope=slope;
-      if(rpts.length>=30){
-        var rn=rpts.length,rsx=0,rsy=0,rsxy=0,rsxx=0;
-        rpts.forEach(function(p){rsx+=p[0];rsy+=p[1];rsxy+=p[0]*p[1];rsxx+=p[0]*p[0];});
-        var rden=rn*rsxx-rsx*rsx; if(rden)rslope=(rn*rsxy-rsx*rsy)/rden*100;
-      }
-      if(rslope<=0)rslope=slope;
-      var needMatches=Math.ceil((border-curGsp)/rslope*100);
+      /* 予測は全期間の傾きで。直近だけだと1戦の勝敗で予測が何倍にも振れる */
+      var needMatches=Math.ceil((border-curGsp)/slope*100);
       var now=Date.now(), recent=list.filter(function(m){return m.ts>now-30*86400000;}).length;
       var perDay=recent/30;
       var paceTxt='';
