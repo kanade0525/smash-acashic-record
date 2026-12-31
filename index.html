@@ -3287,10 +3287,10 @@ function growthPanelHTML(ms){
     var dots=avgs.map(function(v,i){
       var x=((i+0.5)/avgs.length*100).toFixed(1);
       var y=(88-(v-mn)/rng*76).toFixed(1);
-      return '<circle cx="'+x+'" cy="'+y+'" r="1.6" fill="var(--ink)"/>';
+      return '<span style="position:absolute;left:'+x+'%;top:'+y+'%;width:7px;height:7px;border-radius:50%;background:var(--bg);border:2px solid var(--ink);transform:translate(-50%,-50%);pointer-events:none"></span>';
     }).join('');
     avgLine='<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">'
-      +'<polyline points="'+ptsStr+'" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>'+dots+'</svg>';
+      +'<polyline points="'+ptsStr+'" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'+dots;
   }
   html+='<div class="growth-blocks"><div class="half"></div>'+bars+avgLine+'</div>';
   html+='<div class="growth-axis"><span>50戦ごと勝率（線=平均戦闘力）</span><span>直近</span></div>';
