@@ -4742,8 +4742,7 @@ ocrFile.addEventListener('change',function(){
   img.onerror=function(){ URL.revokeObjectURL(url); ocrPreview.removeAttribute('src'); ocrFail('画像を開けませんでした。別の画像を選んでください。'); };
   img.src=url;
 });
-function renderTrophies(){
-  var wrap=document.getElementById('trophyWrap'); if(!wrap)return;
+function trophyList(){
   var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
   var n=ms.length, wins=ms.filter(function(m){return m.res==='W';}).length;
   var bestGsp=0; ms.forEach(function(m){ if(m.gsp)bestGsp=Math.max(bestGsp,Number(m.gsp)); });
@@ -4753,17 +4752,36 @@ function renderTrophies(){
   ms.forEach(function(m){ myChars[m.my]=1; oppChars[m.opp]=1; days[new Date(m.ts).toDateString()]=1; });
   var perChar={}; ms.forEach(function(m){ perChar[m.my]=(perChar[m.my]||0)+1; });
   var maxChar=Math.max.apply(null,[0].concat(Object.keys(perChar).map(function(k){return perChar[k];})));
-  var T=[
-    ['初勝利','初めて勝った',wins,1],['10勝','通算10勝',wins,10],['100勝','通算100勝',wins,100],['300勝','通算300勝',wins,300],
-    ['100戦','通算100戦',n,100],['500戦','通算500戦',n,500],['1000戦','通算1000戦',n,1000],
-    ['連勝3','3連勝',maxStreak,3],['連勝5','5連勝',maxStreak,5],['連勝10','10連勝',maxStreak,10],
-    ['戦闘力1000万','自己ベスト1000万',bestGsp,10000000],['戦闘力1200万','自己ベスト1200万',bestGsp,12000000],
-    ['VIP到達','VIPボーダー超え',bestGsp,border],
-    ['相棒','1キャラで100戦',maxChar,100],['相棒・極','1キャラで500戦',maxChar,500],
-    ['対戦相手10種','10キャラと対戦',Object.keys(oppChars).length,10],
-    ['対戦相手30種','30キャラと対戦',Object.keys(oppChars).length,30],
-    ['継続7日','7日記録',Object.keys(days).length,7],['継続30日','30日記録',Object.keys(days).length,30]
-  ];
+  var T=[];
+  function add(name,desc,val,goal){ T.push([name,desc,val,goal]); }
+  [1,10,50,100,200,300,500,1000].forEach(function(g){ add(g+'勝','通算'+g+'勝',wins,g); });
+  [10,50,100,300,500,1000,2000].forEach(function(g){ add(g+'戦','通算'+g+'戦',n,g); });
+  [3,5,7,10,15,20].forEach(function(g){ add(g+'連勝',g+'連勝',maxStreak,g); });
+  [5000000,8000000,10000000,11000000,12000000,13000000,14000000].forEach(function(g){ add('戦闘力'+(g/10000)+'万','自己ベスト'+(g/10000)+'万',bestGsp,g); });
+  add('VIP到達','VIPボーダー超え',bestGsp,border);
+  [50,100,300,500,1000].forEach(function(g){ add('相棒'+g+'戦','1キャラで'+g+'戦',maxChar,g); });
+  [5,10,20,30,50,80].forEach(function(g){ add('対戦相手'+g+'種',g+'キャラと対戦',Object.keys(oppChars).length,g); });
+  [3,7,14,30,60,100].forEach(function(g){ add('継続'+g+'日',g+'日記録',Object.keys(days).length,g); });
+  [2,3,5,10].forEach(function(g){ add('使用キャラ'+g+'体',g+'キャラで記録',Object.keys(myChars).length,g); });
+  return T;
+}
+function checkTrophyUnlocks(){
+  var got=trophyList().filter(function(t){return t[2]>=t[3];}).map(function(t){return t[0];});
+  var prev=null;
+  try{ prev=JSON.parse(localStorage.getItem('smash-trophies-v1')||'null'); }catch(e){}
+  try{ localStorage.setItem('smash-trophies-v1',JSON.stringify(got)); }catch(e){}
+  if(!prev) return; /* 初回は既達成分を静かに記録 */
+  var fresh=got.filter(function(x){return prev.indexOf(x)<0;});
+  if(!fresh.length) return;
+  var toast=document.createElement('div');
+  toast.textContent='🏆 トロフィー獲得：'+fresh.join('、');
+  toast.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot-h,64px) + 16px);z-index:200;background:#d4a017;color:#111;font-weight:900;padding:12px 18px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:92vw;text-align:center';
+  document.body.appendChild(toast);
+  setTimeout(function(){ toast.remove(); },4000);
+}
+function renderTrophies(){
+  var wrap=document.getElementById('trophyWrap'); if(!wrap)return;
+  var T=trophyList();
   var got=T.filter(function(t){return t[2]>=t[3];}).length;
   wrap.innerHTML='<p style="font-weight:900;font-size:16px">'+got+' / '+T.length+' 達成</p>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
@@ -4777,7 +4795,7 @@ function renderTrophies(){
         +'<div style="font-size:11px;font-weight:700;margin-top:3px">'+Math.min(t[2],t[3]).toLocaleString('ja-JP')+' / '+t[3].toLocaleString('ja-JP')+'</div></div>';
     }).join('')+'</div>';
 }
-function renderAll(){ renderPickers(); renderVip(); renderStats(); renderChart(); renderOppTable(); renderMyTable(); renderHistory(); renderMuSection(); }
+function renderAll(){ checkTrophyUnlocks(); renderPickers(); renderVip(); renderStats(); renderChart(); renderOppTable(); renderMyTable(); renderHistory(); renderMuSection(); }
 document.querySelectorAll('#vizSwitch button').forEach(function(b){ b.addEventListener('click',function(){ vizMode=b.getAttribute('data-viz'); renderChart(); }); });
 document.querySelectorAll('#granSwitch button').forEach(function(b){ b.addEventListener('click',function(){ chartGran=b.getAttribute('data-gran'); renderChart(); }); });
 document.querySelectorAll('#gspViewSwitch button').forEach(function(b){ b.addEventListener('click',function(){ gspView=b.getAttribute('data-gview'); renderChart(); }); });
