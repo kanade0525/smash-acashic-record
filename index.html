@@ -3621,7 +3621,7 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
   var colorOf={}; var otherIdx=0;
   chars.forEach(function(c){
     var r=rankMap[c];
-    colorOf[c]=r===1?'#d4a017':r===2?'#9aa3ad':r===3?'#c47b42':chartColorAt(otherIdx++);
+    colorOf[c]=r===1?'#d4a017':r===2?'#9aa3ad':r===3?'#c47b42':['#3b82f6','#22c55e','#a855f7','#ec4899','#06b6d4'][otherIdx++%5];
   });
   selWrap.innerHTML='';
   if(chars.length>1){
@@ -3631,7 +3631,7 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
       var b=document.createElement('button');
       b.type='button'; b.className='chart-char'+(rank?' '+rankClassName(rank):'');
       b.setAttribute('aria-pressed', chartHidden[c]?'false':'true');
-      b.innerHTML=faceImgHTML(c)+medalHTML(rank)+'<span class="chart-char-label">'+esc(c)+'</span>'+'<small>'+fmtGsp(arr[arr.length-1].gsp)+'</small>';
+      b.innerHTML=(rank?'':'<span class="chart-swatch" style="background:'+colorOf[c]+'"></span>')+faceImgHTML(c)+medalHTML(rank)+'<span class="chart-char-label">'+esc(c)+'</span>'+'<small>'+fmtGsp(arr[arr.length-1].gsp)+'</small>';
       b.addEventListener('click',function(){ chartHidden[c]=!chartHidden[c]; renderChart(); });
       selWrap.appendChild(b);
     });
