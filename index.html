@@ -3615,8 +3615,9 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
   all.forEach(function(m){ var k=m.my||''; if(!byChar[k])byChar[k]=[]; byChar[k].push(m); });
   var chars=Object.keys(byChar).sort(function(a,b){
     var la=byChar[a][byChar[a].length-1], lb=byChar[b][byChar[b].length-1];
-    return (lb.ts-la.ts)||(lb.id-la.id);
+    return (Number(lb.gsp)-Number(la.gsp))||(lb.ts-la.ts)||(lb.id-la.id);
   });
+  var rankAll={}; chars.forEach(function(c,i){ rankAll[c]=i+1; });
   var rankMap=strongestRankMap();
   var colorOf={}; var otherIdx=0;
   chars.forEach(function(c){
@@ -3631,7 +3632,7 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
       var b=document.createElement('button');
       b.type='button'; b.className='chart-char'+(rank?' '+rankClassName(rank):'');
       b.setAttribute('aria-pressed', chartHidden[c]?'false':'true');
-      b.innerHTML=(rank?'':'<span class="chart-swatch" style="background:'+colorOf[c]+'"></span>')+faceImgHTML(c)+medalHTML(rank)+'<span class="chart-char-label">'+esc(c)+'</span>'+'<small>'+fmtGsp(arr[arr.length-1].gsp)+'</small>';
+      b.innerHTML=faceImgHTML(c)+(rank?medalHTML(rank):'<span class="medal" style="background:'+colorOf[c]+';border-color:'+colorOf[c]+';color:#fff">'+rankAll[c]+'位</span>')+'<span class="chart-char-label">'+esc(c)+'</span>'+'<small>'+fmtGsp(arr[arr.length-1].gsp)+'</small>';
       b.addEventListener('click',function(){ chartHidden[c]=!chartHidden[c]; renderChart(); });
       selWrap.appendChild(b);
     });
