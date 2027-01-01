@@ -47,9 +47,9 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:auto}
-body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;font-size:15px}
+body{margin:0;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh;position:relative;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;font-size:15px}
 a{color:var(--accent);text-underline-offset:3px}
-.wrap{max-width:880px;margin:0 auto;padding:0 14px calc(248px + env(safe-area-inset-bottom))}
+.wrap{flex:1;min-height:0;width:100%;max-width:880px;margin:0 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
 header{padding:10px 0 2px}
 h1{font-size:13.5px;line-height:1.3;margin:0;font-weight:800;letter-spacing:.04em;color:var(--muted)}
 h1 .help-btn{width:22px;height:22px;font-size:11px;margin-left:6px;vertical-align:1px}
@@ -58,7 +58,7 @@ h1 .help-btn{width:22px;height:22px;font-size:11px;margin-left:6px;vertical-alig
 /* Material Symbols */
 .ms-ico{font-family:"Material Symbols Rounded";font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;width:1em;height:1em;overflow:hidden;flex-shrink:0;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
 /* Bottom footer nav */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:65;display:flex;gap:0;height:calc(var(--foot-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
+.tabs{position:static;flex:none;display:flex;gap:0;height:calc(var(--foot-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
 .tab{flex:1;height:100%;min-height:0;border:0;background:transparent;color:var(--muted);font-family:inherit;cursor:pointer;padding:6px 4px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2;-webkit-tap-highlight-color:transparent}
 .tab .ms-ico{font-size:25px}
 .tab .tab-lbl{font-size:11.5px;font-weight:800;line-height:1.2}
@@ -521,7 +521,7 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .help-body strong{color:var(--ink)}
 
 /* ===== FAB + quick sheet (Nav plan B) ===== */
-.fab{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:60;min-height:56px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;gap:5px}
+.fab{position:absolute;right:14px;bottom:calc(var(--foot-h) + 12px + env(safe-area-inset-bottom));z-index:60;min-height:56px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;gap:5px}
 .fab .ms-ico{font-size:21px}
 .fab:active{filter:brightness(1.15)}
 .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:80;touch-action:none;overscroll-behavior:contain}
@@ -715,7 +715,7 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
 .pending-empty strong{display:block;font-size:15px;color:var(--ink);margin-bottom:3px}
 /* ===== Phone density: one notch tighter spacing so more fits per screen ===== */
 @media(max-width:640px){
-  .wrap{padding:0 10px calc(240px + env(safe-area-inset-bottom))}
+  .wrap{padding:0 10px calc(96px + env(safe-area-inset-bottom))}
   header{padding:8px 0 2px}
   .trk-sec{margin-top:14px}
   .trk-sec>h2{padding-bottom:4px}
@@ -794,12 +794,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 <header>
 <h1>スマレコ<button class="help-btn" type="button" data-help="about" aria-label="このページについて">?</button></h1>
 </header>
-<nav class="tabs" role="tablist" aria-label="表示切り替え">
-<button class="tab" role="tab" id="tab-record" aria-selected="true" data-view="record"><span class="ms-ico" aria-hidden="true">emoji_events</span><span class="tab-lbl">戦績</span></button>
-<button class="tab" role="tab" id="tab-data" aria-selected="false" data-view="data"><span class="ms-ico" aria-hidden="true">menu_book</span><span class="tab-lbl">データ</span></button>
-<button class="tab" role="tab" id="tab-slot" aria-selected="false" data-view="slot"><span class="ms-ico" aria-hidden="true">casino</span><span class="tab-lbl">おまかせ</span></button>
-<button class="tab" role="tab" id="tab-trophy" aria-selected="false" data-view="trophy"><span class="ms-ico" aria-hidden="true">emoji_events</span><span class="tab-lbl">トロフィー</span></button>
-</nav>
 
 
 <!-- ===== VIEW: RECORD ===== -->
@@ -1440,6 +1434,12 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 </details>
 </footer>
 </div>
+<nav class="tabs" role="tablist" aria-label="表示切り替え">
+<button class="tab" role="tab" id="tab-record" aria-selected="true" data-view="record"><span class="ms-ico" aria-hidden="true">emoji_events</span><span class="tab-lbl">戦績</span></button>
+<button class="tab" role="tab" id="tab-data" aria-selected="false" data-view="data"><span class="ms-ico" aria-hidden="true">menu_book</span><span class="tab-lbl">データ</span></button>
+<button class="tab" role="tab" id="tab-slot" aria-selected="false" data-view="slot"><span class="ms-ico" aria-hidden="true">casino</span><span class="tab-lbl">おまかせ</span></button>
+<button class="tab" role="tab" id="tab-trophy" aria-selected="false" data-view="trophy"><span class="ms-ico" aria-hidden="true">emoji_events</span><span class="tab-lbl">トロフィー</span></button>
+</nav>
 
 <!-- ===== Quick record sheet + FAB (Nav plan B) ===== -->
 <button class="fab" id="fabRecord" type="button" aria-haspopup="dialog"><span class="ms-ico" aria-hidden="true">add</span><span id="fabLabel">記録</span></button>
@@ -1592,6 +1592,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 /* ================= Tabs ================= */
 var guidePart='sdi';
 var tabs=document.querySelectorAll('.tab');
+var appScroll=document.querySelector('.wrap');
 var viewRecord=document.getElementById('view-record');
 var viewGuide=document.getElementById('view-guide');
 var viewSlot=document.getElementById('view-slot');
@@ -1604,7 +1605,7 @@ function setTab(v){
   if(v==='trophy') renderTrophies();
   if(v==='record'||v==='slot'||v==='trophy'){ viewGuide.classList.remove('on'); }
   else{ viewGuide.classList.add('on'); applyGuide(); }
-  window.scrollTo({top:0,left:0,behavior:'instant'});
+  if(appScroll)appScroll.scrollTo({top:0,left:0,behavior:'instant'});
 }
 /* Data sub-switch: ずらし / 崖つかまり / 回避 / 掴み / 相性 inside the one データ tab */
 var subBtns=document.querySelectorAll('.sub-switch button');
@@ -1624,24 +1625,13 @@ var sheetBackdrop=document.getElementById('sheetBackdrop');
 var sheetLockY=null;
 function lockScroll(){
   if(sheetLockY!==null)return;
-  sheetLockY=window.scrollY||window.pageYOffset||0;
-  document.body.style.position='fixed';
-  document.body.style.top=(-sheetLockY)+'px';
-  document.body.style.left='0';
-  document.body.style.right='0';
-  document.body.style.width='100%';
-  document.body.style.overflow='hidden';
+  sheetLockY=appScroll?appScroll.scrollTop:0;
+  if(appScroll)appScroll.style.overflow='hidden';
 }
 function unlockScroll(){
   if(sheetLockY===null)return;
   var y=sheetLockY; sheetLockY=null;
-  document.body.style.position='';
-  document.body.style.top='';
-  document.body.style.left='';
-  document.body.style.right='';
-  document.body.style.width='';
-  document.body.style.overflow='';
-  window.scrollTo({top:y,left:0,behavior:'instant'});
+  if(appScroll){ appScroll.style.overflow=''; appScroll.scrollTop=y; }
 }
 function adjustSheetForKeyboard(){
   if(quickSheet.hidden || !window.visualViewport){ return; }
@@ -3615,8 +3605,9 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
   all.forEach(function(m){ var k=m.my||''; if(!byChar[k])byChar[k]=[]; byChar[k].push(m); });
   var chars=Object.keys(byChar).sort(function(a,b){
     var la=byChar[a][byChar[a].length-1], lb=byChar[b][byChar[b].length-1];
-    return (lb.ts-la.ts)||(lb.id-la.id);
+    return (Number(lb.gsp)-Number(la.gsp))||(lb.ts-la.ts)||(lb.id-la.id);
   });
+  var rankAll={}; chars.forEach(function(c,i){ rankAll[c]=i+1; });
   var rankMap=strongestRankMap();
   var colorOf={}; var otherIdx=0;
   chars.forEach(function(c){
@@ -3631,7 +3622,7 @@ function renderGspChart(box,selWrap,nameEl,kpis,sortedAll){
       var b=document.createElement('button');
       b.type='button'; b.className='chart-char'+(rank?' '+rankClassName(rank):'');
       b.setAttribute('aria-pressed', chartHidden[c]?'false':'true');
-      b.innerHTML=(rank?'':'<span class="chart-swatch" style="background:'+colorOf[c]+'"></span>')+faceImgHTML(c)+medalHTML(rank)+'<span class="chart-char-label">'+esc(c)+'</span>'+'<small>'+fmtGsp(arr[arr.length-1].gsp)+'</small>';
+      b.innerHTML=faceImgHTML(c)+(rank?medalHTML(rank):'<span class="medal" style="background:'+colorOf[c]+';border-color:'+colorOf[c]+';color:#fff">'+rankAll[c]+'位</span>')+'<span class="chart-char-label">'+esc(c)+'</span>'+'<small>'+fmtGsp(arr[arr.length-1].gsp)+'</small>';
       b.addEventListener('click',function(){ chartHidden[c]=!chartHidden[c]; renderChart(); });
       selWrap.appendChild(b);
     });
@@ -5866,16 +5857,16 @@ function drawRecapFrame(ctx,W,H,t,data,imgs){
     });
   }
   if(idx===0){
-    label(data.useYear?(data.year+'年の戦績'):'これまでの戦績',430);
-    big(Math.round(data.total*easeOut(Math.min(1,lt/0.6)))+'戦',620,190);
-    label(data.w+'勝 '+data.l+'敗・勝率 '+Math.round(data.rate*1000)/10+'%',730);
-    if(imgs.main) face(imgs.main,W/2-230,820,460,280,20);
+    label(data.useYear?(data.year+'年の戦績'):'これまでの戦績',380);
+    big(Math.round(data.total*easeOut(Math.min(1,lt/0.6)))+'戦',570,190);
+    label(data.w+'勝 '+data.l+'敗・勝率 '+Math.round(data.rate*1000)/10+'%',680);
+    if(imgs.main) face(imgs.main,W/2-230,760,460,280,20);
   }else if(idx===1){
-    label('よく使ったキャラ',330);
-    rankRows(data.myTop||[],imgs.myTop||[],420,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';});
+    label('よく使ったキャラ',420);
+    rankRows(data.myTop||[],imgs.myTop||[],510,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';});
   }else if(idx===2){
     label('戦闘力の推移',330);
-    var pts=data.series, GX=70,GY=420,GW=W-140,GH=560;
+    var pts=data.series, GX=70,GY=420,GW=W-140,GH=480;
     ctx.fillStyle='#1a1a1a'; roundRectPath(ctx,GX,GY,GW,GH,18); ctx.fill();
     if(pts.length>=2){
       var vals=pts.map(function(p){return p.gsp;});
@@ -5900,24 +5891,24 @@ function drawRecapFrame(ctx,W,H,t,data,imgs){
     if(data.strongList&&data.strongList.length)
       rankRows(data.strongList,imgs.strongTop||[],320,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';},'#f87171',true);
     else big('—',480,80);
-    label('苦手な対面',790);
+    label('苦手な対面',780);
     if(data.weakList&&data.weakList.length)
-      rankRows(data.weakList,imgs.weakTop||[],840,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';},'#60a5fa',true);
+      rankRows(data.weakList,imgs.weakTop||[],830,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';},'#60a5fa',true);
     else big('—',1000,80);
   }else if(idx===4){
-    label('最長連勝',430);
-    big(data.maxStreak+'連勝',630,170,ACC);
-    label('よく当たった相手',790);
-    rankRows(data.oppTop||[],imgs.oppTop||[],850,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';});
+    label('最長連勝',360);
+    big(data.maxStreak+'連勝',540,160,ACC);
+    label('よく当たった相手',680);
+    rankRows(data.oppTop||[],imgs.oppTop||[],730,function(r){return r.n+'戦・勝率 '+Math.round(r.rate*100)+'%';});
   }else{
-    if(imgs.main) face(imgs.main,90,300,W-180,360,22);
-    label(data.useYear?(data.year+'年まとめ'):'まとめ',800);
-    big(data.total+'戦 '+data.w+'勝'+data.l+'敗',930,88);
-    label('勝率 '+Math.round(data.rate*1000)/10+'%',1010);
+    if(imgs.main) face(imgs.main,90,240,W-180,330,22);
+    label(data.useYear?(data.year+'年まとめ'):'まとめ',660);
+    big(data.total+'戦 '+data.w+'勝'+data.l+'敗',780,84);
+    label('勝率 '+Math.round(data.rate*1000)/10+'%',850);
     if(data.latestGsp!==null){
-      label('現在の戦闘力',1140);
-      big(fmtGsp(data.latestGsp),1260,96);
-      label(data.latestGsp>=data.border?'VIP到達':'VIPまであと '+fmtGsp(data.border-data.latestGsp),1345);
+      label('現在の戦闘力',960);
+      big(fmtGsp(data.latestGsp),1070,92);
+      label(data.latestGsp>=data.border?'VIP到達':'VIPまであと '+fmtGsp(data.border-data.latestGsp),1150);
     }
   }
   ctx.restore(); ctx.textAlign='left';
