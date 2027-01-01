@@ -839,7 +839,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 <span class="vip-bar-status" id="vipStatus"></span>
 <button class="help-btn" type="button" data-help="vip" aria-label="VIPボーダーの説明" style="margin-left:0">?</button>
 </div>
-<div class="vip-chars" id="vipCharRow" role="group" aria-label="VIP表示のキャラ切り替え"></div>
 <details class="vip-details rank-details">
 <summary><span class="ms-ico" aria-hidden="true">leaderboard</span><span>段位一覧</span><span class="ms-ico rank-chev" aria-hidden="true">expand_more</span></summary>
 <div class="vip-detail-extra" id="vipDetailExtra"></div>
@@ -2973,20 +2972,6 @@ function renderVip(){
   var perChar=latestGspByChar();
   if(vipCharSel && !perChar.some(function(m){return m.my===vipCharSel;})) vipCharSel=null;
   var latest = vipCharSel ? perChar.filter(function(m){return m.my===vipCharSel;})[0] : latestGspMatch();
-  var vcRow=document.getElementById('vipCharRow');
-  if(vcRow){
-    vcRow.innerHTML='';
-    if(perChar.length>1){
-      perChar.forEach(function(m){
-        var b=document.createElement('button');
-        b.type='button'; b.className='chart-char';
-        b.setAttribute('aria-pressed', (latest&&m.my===latest.my)?'true':'false');
-        b.innerHTML=faceImgHTML(m.my)+'<span class="chart-char-label">'+esc(m.my)+'</span><small>'+fmtGsp(m.gsp)+'</small>';
-        b.addEventListener('click',function(){ vipCharSel=m.my; renderVip(); });
-        vcRow.appendChild(b);
-      });
-    }
-  }
   if(stEl){
     if(!latest){
       stEl.classList.remove('reached');
@@ -3005,7 +2990,7 @@ function renderVip(){
       } else {
         stEl.classList.remove('reached');
         var est=estimateWinsToVip(gsp,border);
-        var barHtml='あと '+fmtGsp(diff);
+        var barHtml=esc(latest.my);
         if(est){
           var winsText=(est.lo===est.hi)?('あと約'+est.lo+'勝'):('あと約'+est.lo+'〜'+est.hi+'勝');
           barHtml+='<span class="sep">・</span>'+winsText;
@@ -3821,7 +3806,8 @@ function renderMyTable(){
     var html='<table class="mu my-table"><thead><tr><th>キャラ</th><th class="num">最新戦闘力</th><th class="num">勝–敗</th><th class="num">勝率</th></tr></thead><tbody>';
     list.forEach(function(r){
       var rank=rankMap2[r.k];
-      html+='<tr'+(rank?' class="'+rankClassName(rank)+'"':'')+'><td><span class="char-cell">'+faceImgHTML(r.k)+medalHTML(rank)+'<strong>'+esc(r.k)+'</strong></span></td>'
+      var sel=(typeof vipCharSel!=='undefined'&&vipCharSel===r.k);
+      html+='<tr data-my-char="'+esc(r.k)+'" style="cursor:pointer'+(sel?';outline:2px solid var(--ink);outline-offset:-2px':'')+'"'+(rank?' class="'+rankClassName(rank)+'"':'')+'><td><span class="char-cell">'+faceImgHTML(r.k)+medalHTML(rank)+'<strong>'+esc(r.k)+'</strong></span></td>'
         +'<td class="num">'+(r.gsp!==null?'<span class="my-gsp">'+fmtGsp(r.gsp)+'</span>':'<span class="my-gsp-none">—</span>')+'</td>'
         +'<td class="num">'+r.w+'–'+r.l+'（'+r.n+'戦）</td><td class="num"><strong>'+Math.round(r.rate*100)+'%</strong></td></tr>';
     });
@@ -3829,6 +3815,9 @@ function renderMyTable(){
   }
   /* Record tab shows the top 10 rows only; the see-all view (#all) lists every row. */
   wrap.innerHTML=myTableHTML(rows.slice(0,10));
+  wrap.querySelectorAll('tr[data-my-char]').forEach(function(tr){
+    tr.addEventListener('click',function(){ vipCharSel=tr.getAttribute('data-my-char'); renderVip(); renderMyTable(); });
+  });
   if(allWrap) allWrap.innerHTML=myTableHTML(rows);
   if(seeBtn) seeBtn.hidden=rows.length<=10;
 }
