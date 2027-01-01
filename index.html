@@ -776,6 +776,17 @@ table.mu.my-table .char-cell img.face-sm ~ strong{display:none}
    rests in the fixed footer-nav strip on the first screen */
 #chartSec{margin-top:70px}
 @media(max-width:640px){#chartSec{margin-top:62px}}
+
+/* 非機能ガード：横はみ出し・切り取り・タップ領域・フォーカス */
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+img,svg,canvas,video{max-width:100%}
+button,input,select,textarea{font:inherit}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.viz-panel,.bar-row,.chart-char,.growth-chars{min-width:0}
+.bar-row{flex-wrap:wrap}
+.per-val{white-space:normal;min-width:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
