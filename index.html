@@ -254,11 +254,11 @@ table.mu .face-sm{vertical-align:-8px;margin-right:7px}
 .stat-box .v small{font-size:.62em;color:var(--muted);font-weight:700;letter-spacing:0}
 .chart-box{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px}
 .chart-box svg{width:100%;height:auto;display:block}
-.chart-chars{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.chart-chars{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
 .chart-chars:empty{display:none}
 .chart-char{display:flex;width:100%;align-items:center;gap:7px;min-height:44px;padding:5px 12px 5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
 .chart-char .face-sm{width:40px;height:24px}
-.chart-char small{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.chart-char small{margin-left:auto;white-space:nowrap;font-size:11.5px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
 .chart-char[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .chart-char[aria-pressed="false"]{opacity:.45}
 .chart-char[aria-pressed="false"] .chart-swatch{background:var(--muted)!important}
@@ -482,7 +482,7 @@ table.mu tr.cur-rank td{background:var(--win-bg);font-weight:800}
 .chart-share-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px}
 .chart-share-btn .ms-ico{font-size:19px}
 .share-modal{width:min(92vw,480px)}
-.share-preview{display:block;width:min(100%,270px);aspect-ratio:9/16;object-fit:cover;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#111}
+.share-preview{display:block;width:min(100%,270px);height:auto;aspect-ratio:9/16;object-fit:contain;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#111}
 .share-caption{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink);font-family:inherit;font-size:13px;line-height:1.6;padding:10px;resize:none}
 .share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .share-actions .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
@@ -798,6 +798,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 <button class="tab" role="tab" id="tab-record" aria-selected="true" data-view="record"><span class="ms-ico" aria-hidden="true">emoji_events</span><span class="tab-lbl">戦績</span></button>
 <button class="tab" role="tab" id="tab-data" aria-selected="false" data-view="data"><span class="ms-ico" aria-hidden="true">menu_book</span><span class="tab-lbl">データ</span></button>
 <button class="tab" role="tab" id="tab-slot" aria-selected="false" data-view="slot"><span class="ms-ico" aria-hidden="true">casino</span><span class="tab-lbl">おまかせ</span></button>
+<button class="tab" role="tab" id="tab-trophy" aria-selected="false" data-view="trophy"><span class="ms-ico" aria-hidden="true">emoji_events</span><span class="tab-lbl">トロフィー</span></button>
 </nav>
 
 
@@ -1404,6 +1405,14 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 <button class="btn slot-use" type="button" id="slotUse" hidden>このキャラで記録する</button>
 </section>
 </div>
+
+<!-- ===== VIEW: TROPHY ===== -->
+<div class="view" id="view-trophy">
+<section class="trk-sec" aria-label="トロフィー">
+<h2>トロフィー</h2>
+<div id="trophyWrap"></div>
+</section>
+</div>
 <footer>
 <h2>出典<button class="help-btn" type="button" data-help="sources" aria-label="出典について">?</button></h2>
 <details class="vip-details">
@@ -1586,11 +1595,14 @@ var tabs=document.querySelectorAll('.tab');
 var viewRecord=document.getElementById('view-record');
 var viewGuide=document.getElementById('view-guide');
 var viewSlot=document.getElementById('view-slot');
+var viewTrophy=document.getElementById('view-trophy');
 function setTab(v){
   tabs.forEach(function(t){t.setAttribute('aria-selected', t.getAttribute('data-view')===v?'true':'false');});
   viewRecord.classList.toggle('on', v==='record');
   viewSlot.classList.toggle('on', v==='slot');
-  if(v==='record'||v==='slot'){ viewGuide.classList.remove('on'); }
+  viewTrophy.classList.toggle('on', v==='trophy');
+  if(v==='trophy') renderTrophies();
+  if(v==='record'||v==='slot'||v==='trophy'){ viewGuide.classList.remove('on'); }
   else{ viewGuide.classList.add('on'); applyGuide(); }
   window.scrollTo({top:0,left:0,behavior:'instant'});
 }
@@ -3341,7 +3353,6 @@ function renderVizPanels(){
   var html='<div class="viz-grid">';
   html+=growthPanelHTML(ms);
   if(myRows.length>=2){
-    html+='<div class="viz-panel"><h3>自キャラ別 勝率<small>3戦以上</small></h3>'+myRows.map(barHTML).join('')+'</div>';
   }
   if(oppRows.length>=2){
     html+='<div class="viz-panel"><h3>相手キャラ別 勝率<small>対戦数順・3戦以上</small></h3>'+oppRows.map(barHTML).join('')+'</div>';
@@ -4728,6 +4739,41 @@ ocrFile.addEventListener('change',function(){
   img.onerror=function(){ URL.revokeObjectURL(url); ocrPreview.removeAttribute('src'); ocrFail('画像を開けませんでした。別の画像を選んでください。'); };
   img.src=url;
 });
+function renderTrophies(){
+  var wrap=document.getElementById('trophyWrap'); if(!wrap)return;
+  var ms=store.matches.slice().sort(function(a,b){return a.ts-b.ts||a.id-b.id;});
+  var n=ms.length, wins=ms.filter(function(m){return m.res==='W';}).length;
+  var bestGsp=0; ms.forEach(function(m){ if(m.gsp)bestGsp=Math.max(bestGsp,Number(m.gsp)); });
+  var border=currentVipBorder();
+  var streak=0,maxStreak=0; ms.forEach(function(m){ streak=m.res==='W'?streak+1:0; maxStreak=Math.max(maxStreak,streak); });
+  var myChars={},oppChars={},days={};
+  ms.forEach(function(m){ myChars[m.my]=1; oppChars[m.opp]=1; days[new Date(m.ts).toDateString()]=1; });
+  var perChar={}; ms.forEach(function(m){ perChar[m.my]=(perChar[m.my]||0)+1; });
+  var maxChar=Math.max.apply(null,[0].concat(Object.keys(perChar).map(function(k){return perChar[k];})));
+  var T=[
+    ['初勝利','初めて勝った',wins,1],['10勝','通算10勝',wins,10],['100勝','通算100勝',wins,100],['300勝','通算300勝',wins,300],
+    ['100戦','通算100戦',n,100],['500戦','通算500戦',n,500],['1000戦','通算1000戦',n,1000],
+    ['連勝3','3連勝',maxStreak,3],['連勝5','5連勝',maxStreak,5],['連勝10','10連勝',maxStreak,10],
+    ['戦闘力1000万','自己ベスト1000万',bestGsp,10000000],['戦闘力1200万','自己ベスト1200万',bestGsp,12000000],
+    ['VIP到達','VIPボーダー超え',bestGsp,border],
+    ['相棒','1キャラで100戦',maxChar,100],['相棒・極','1キャラで500戦',maxChar,500],
+    ['対戦相手10種','10キャラと対戦',Object.keys(oppChars).length,10],
+    ['対戦相手30種','30キャラと対戦',Object.keys(oppChars).length,30],
+    ['継続7日','7日記録',Object.keys(days).length,7],['継続30日','30日記録',Object.keys(days).length,30]
+  ];
+  var got=T.filter(function(t){return t[2]>=t[3];}).length;
+  wrap.innerHTML='<p style="font-weight:900;font-size:16px">'+got+' / '+T.length+' 達成</p>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+    +T.map(function(t){
+      var done=t[2]>=t[3], pct=Math.min(100,Math.round(t[2]/t[3]*100));
+      return '<div style="border:1px solid var(--line);border-radius:8px;padding:10px;opacity:'+(done?1:.55)+'">'
+        +'<div style="font-size:20px">'+(done?'🏆':'🔒')+'</div>'
+        +'<div style="font-weight:900;font-size:13px">'+t[0]+'</div>'
+        +'<div style="font-size:11px;color:var(--muted);font-weight:700">'+t[1]+'</div>'
+        +'<div style="height:6px;background:var(--surface2);border-radius:3px;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:'+(done?'#d4a017':'var(--muted)')+';border-radius:3px"></div></div>'
+        +'<div style="font-size:11px;font-weight:700;margin-top:3px">'+Math.min(t[2],t[3]).toLocaleString('ja-JP')+' / '+t[3].toLocaleString('ja-JP')+'</div></div>';
+    }).join('')+'</div>';
+}
 function renderAll(){ renderPickers(); renderVip(); renderStats(); renderChart(); renderOppTable(); renderMyTable(); renderHistory(); renderMuSection(); }
 document.querySelectorAll('#vizSwitch button').forEach(function(b){ b.addEventListener('click',function(){ vizMode=b.getAttribute('data-viz'); renderChart(); }); });
 document.querySelectorAll('#granSwitch button').forEach(function(b){ b.addEventListener('click',function(){ chartGran=b.getAttribute('data-gran'); renderChart(); }); });
