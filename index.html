@@ -368,6 +368,16 @@ table.mu tr:last-child td{border-bottom:0}
 .opp-rec{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .opp-rate{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px;text-align:right}
 .opp-mu{margin-top:7px;line-height:2}
+.opp-pie{margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.opp-pie:empty{display:none}
+.opp-pie svg{display:block;width:min(300px,100%);height:auto;margin:0 auto}
+.opp-pie-note{font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;margin:2px 0 8px}
+.opp-pie-legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;list-style:none;margin:0;padding:0}
+.opp-pie-legend li{display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px}
+.opp-pie-chip{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.opp-pie-legend .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+.opp-pie-legend .num{white-space:nowrap;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.opp-pie-legend .num b{color:var(--ink)}
 .opp-mu .mu-tag{margin-left:6px}
 .opp-mu .mu-tag:first-child{margin-left:0}
 .opp-mu .few{margin-left:6px}
@@ -929,6 +939,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 <section class="trk-sec" id="oppSec" aria-label="相手キャラ別成績">
 <h2>相手キャラ別<button class="help-btn" type="button" data-help="opp" aria-label="相手キャラ別の説明">?</button></h2>
 <div class="my-filter" id="oppFilter" role="group" aria-label="自分のキャラで絞り込み"></div>
+<div class="opp-pie" id="oppPie"></div>
 <div id="oppTableWrap"></div>
 <button class="btn see-all-btn" type="button" id="btnSeeAllOpp" hidden>すべて見る</button>
 </section>
@@ -3736,6 +3747,43 @@ function renderMyFilter(elId,current,onPick){
     el.appendChild(b);
   });
 }
+
+/* 対面パイ：角度＝対戦数の割合、濃い部分＝勝ち分（勝率50%なら半分が濃い）。
+   自分のキャラの絞り込み（oppFilterMy）に連動する。上位8相手＋その他。 */
+var OPP_PIE_COLORS=[['#ef4444','#7f1d1d'],['#3b82f6','#1e3a8a'],['#22c55e','#14532d'],['#f59e0b','#78350f'],['#a855f7','#581c87'],['#06b6d4','#164e63'],['#ec4899','#831843'],['#84cc16','#365314'],['#9ca3af','#4b5563']];
+function pieSlicePath(cx,cy,r,a0,a1){
+  if(a1-a0>=359.99) return 'M'+(cx-r)+','+cy+' a'+r+','+r+' 0 1,0 '+(2*r)+',0 a'+r+','+r+' 0 1,0 '+(-2*r)+',0 Z';
+  var p=function(a){ var t=(a-90)*Math.PI/180; return (cx+r*Math.cos(t)).toFixed(1)+','+(cy+r*Math.sin(t)).toFixed(1); };
+  return 'M'+cx+','+cy+' L'+p(a0)+' A'+r+','+r+' 0 '+((a1-a0)>180?1:0)+',1 '+p(a1)+' Z';
+}
+function renderOppPie(rows){
+  var el=document.getElementById('oppPie'); if(!el) return;
+  if(!rows.length){ el.innerHTML=''; return; }
+  var top=rows.slice(0,8), rest=rows.slice(8);
+  var slices=top.map(function(r){ return {k:r.k,w:r.w,l:r.l,n:r.n,rate:r.rate}; });
+  if(rest.length){
+    var ow=0,ol=0; rest.forEach(function(r){ ow+=r.w; ol+=r.l; });
+    slices.push({k:'その他'+rest.length+'キャラ',w:ow,l:ol,n:ow+ol,rate:ow/(ow+ol)});
+  }
+  var total=slices.reduce(function(a,r){return a+r.n;},0);
+  var cx=160,cy=160,r=148,a=0,paths='',labels='';
+  slices.forEach(function(sl,i){
+    var span=360*sl.n/total, winSpan=span*sl.rate, col=OPP_PIE_COLORS[i%OPP_PIE_COLORS.length];
+    if(winSpan>0) paths+='<path d="'+pieSlicePath(cx,cy,r,a,a+winSpan)+'" fill="'+col[0]+'"/>';
+    if(span-winSpan>0) paths+='<path d="'+pieSlicePath(cx,cy,r,a+winSpan,a+span)+'" fill="'+col[1]+'"/>';
+    if(span>=30){
+      var mid=(a+span/2-90)*Math.PI/180, lx=cx+r*0.66*Math.cos(mid), ly=cy+r*0.66*Math.sin(mid);
+      labels+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" dominant-baseline="middle" font-size="15" font-weight="900" fill="#fff">'+Math.round(sl.rate*100)+'%</text>';
+    }
+    a+=span;
+  });
+  var legend=slices.map(function(sl,i){
+    return '<li><span class="opp-pie-chip" style="background:'+OPP_PIE_COLORS[i%OPP_PIE_COLORS.length][0]+'"></span><span class="nm">'+esc(sl.k)+'</span><span class="num">'+sl.n+'戦 <b>'+Math.round(sl.rate*100)+'%</b></span></li>';
+  }).join('');
+  el.innerHTML='<svg viewBox="0 0 320 320" role="img" aria-label="相手キャラ別 対戦数と勝率の円グラフ">'+paths+labels+'</svg>'
+    +'<p class="opp-pie-note">角度＝対戦数 ／ 濃い部分＝勝ち分（勝率）</p>'
+    +'<ul class="opp-pie-legend">'+legend+'</ul>';
+}
 function renderOppTable(){
   var wrap=document.getElementById('oppTableWrap');
   var allWrap=document.getElementById('allOppWrap');
@@ -3749,10 +3797,11 @@ function renderOppTable(){
     if(m.res==='W')agg[m.opp].w++; else agg[m.opp].l++;
   });
   var rows=Object.keys(agg).map(function(k){ var a=agg[k]; return {k:k,w:a.w,l:a.l,n:a.w+a.l,rate:a.w/(a.w+a.l)}; });
-  if(!rows.length){ var nm='<p class="none-msg">まだ記録がありません。</p>'; wrap.innerHTML=nm; if(allWrap)allWrap.innerHTML=nm; if(seeBtn)seeBtn.hidden=true; return; }
+  if(!rows.length){ renderOppPie([]); var nm='<p class="none-msg">まだ記録がありません。</p>'; wrap.innerHTML=nm; if(allWrap)allWrap.innerHTML=nm; if(seeBtn)seeBtn.hidden=true; return; }
   /* Display order: most matches first; ties keep the previous order
      (lowest win rate first). */
   rows.sort(function(a,b){ return b.n-a.n || a.rate-b.rate; });
+  renderOppPie(rows);
   /* 自分のキャラ×相手キャラごとの負け数（相性タグの判定用） */
   var pair={};
   store.matches.forEach(function(m){
