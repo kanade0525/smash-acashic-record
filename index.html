@@ -3749,8 +3749,8 @@ function renderMyFilter(elId,current,onPick){
 }
 
 /* 対面パイ：角度＝対戦数の割合、濃い部分＝勝ち分（勝率50%なら半分が濃い）。
-   自分のキャラの絞り込み（oppFilterMy）に連動する。上位8相手＋その他。 */
-var OPP_PIE_COLORS=[['#ef4444','#7f1d1d'],['#3b82f6','#1e3a8a'],['#22c55e','#14532d'],['#f59e0b','#78350f'],['#a855f7','#581c87'],['#06b6d4','#164e63'],['#ec4899','#831843'],['#84cc16','#365314'],['#9ca3af','#4b5563']];
+   自分のキャラの絞り込み（oppFilterMy）に連動する。全相手を個別色（黄金角）で出す。 */
+function oppPieColor(i){ var h=Math.round((i*137.508)%360); return ['hsl('+h+',72%,52%)','hsl('+h+',72%,23%)']; }
 function pieSlicePath(cx,cy,r,a0,a1){
   if(a1-a0>=359.99) return 'M'+(cx-r)+','+cy+' a'+r+','+r+' 0 1,0 '+(2*r)+',0 a'+r+','+r+' 0 1,0 '+(-2*r)+',0 Z';
   var p=function(a){ var t=(a-90)*Math.PI/180; return (cx+r*Math.cos(t)).toFixed(1)+','+(cy+r*Math.sin(t)).toFixed(1); };
@@ -3759,16 +3759,11 @@ function pieSlicePath(cx,cy,r,a0,a1){
 function renderOppPie(rows){
   var el=document.getElementById('oppPie'); if(!el) return;
   if(!rows.length){ el.innerHTML=''; return; }
-  var top=rows.slice(0,8), rest=rows.slice(8);
-  var slices=top.map(function(r){ return {k:r.k,w:r.w,l:r.l,n:r.n,rate:r.rate}; });
-  if(rest.length){
-    var ow=0,ol=0; rest.forEach(function(r){ ow+=r.w; ol+=r.l; });
-    slices.push({k:'その他'+rest.length+'キャラ',w:ow,l:ol,n:ow+ol,rate:ow/(ow+ol)});
-  }
+  var slices=rows.map(function(r){ return {k:r.k,w:r.w,l:r.l,n:r.n,rate:r.rate}; });
   var total=slices.reduce(function(a,r){return a+r.n;},0);
   var cx=160,cy=160,r=148,a=0,paths='',labels='';
   slices.forEach(function(sl,i){
-    var span=360*sl.n/total, winSpan=span*sl.rate, col=OPP_PIE_COLORS[i%OPP_PIE_COLORS.length];
+    var span=360*sl.n/total, winSpan=span*sl.rate, col=oppPieColor(i);
     if(winSpan>0) paths+='<path d="'+pieSlicePath(cx,cy,r,a,a+winSpan)+'" fill="'+col[0]+'"/>';
     if(span-winSpan>0) paths+='<path d="'+pieSlicePath(cx,cy,r,a+winSpan,a+span)+'" fill="'+col[1]+'"/>';
     if(span>=30){
@@ -3778,7 +3773,7 @@ function renderOppPie(rows){
     a+=span;
   });
   var legend=slices.map(function(sl,i){
-    return '<li><span class="opp-pie-chip" style="background:'+OPP_PIE_COLORS[i%OPP_PIE_COLORS.length][0]+'"></span><span class="nm">'+esc(sl.k)+'</span><span class="num">'+sl.n+'戦 <b>'+Math.round(sl.rate*100)+'%</b></span></li>';
+    return '<li><span class="opp-pie-chip" style="background:'+oppPieColor(i)[0]+'"></span><span class="nm">'+esc(sl.k)+'</span><span class="num">'+sl.n+'戦 <b>'+Math.round(sl.rate*100)+'%</b></span></li>';
   }).join('');
   el.innerHTML='<svg viewBox="0 0 320 320" role="img" aria-label="相手キャラ別 対戦数と勝率の円グラフ">'+paths+labels+'</svg>'
     +'<p class="opp-pie-note">角度＝対戦数 ／ 濃い部分＝勝ち分（勝率）</p>'
