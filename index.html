@@ -3235,9 +3235,9 @@ function growthPanelHTML(ms){
   else if(rateDiff>=8){ verdict='勝率は上がってる ↑'; vcolor='var(--win)'; }
   else if(rateDiff<=-8){ verdict='勝率は下がってる ↓'; vcolor='var(--lose)'; }
   else { verdict='横ばい →'; vcolor='inherit'; }
-  /* 50戦ブロックの勝率バー */
+  /* 100戦ブロックの勝率バー（上の推移表と区間をそろえる） */
   var blocks=[];
-  for(var i=0;i<list.length;i+=50){ var chunk=list.slice(i,i+50); if(chunk.length>=20||!blocks.length)blocks.push(stats(chunk)); }
+  for(var i=0;i<list.length;i+=100){ var chunk=list.slice(i,i+100); if(chunk.length>=20||!blocks.length)blocks.push(stats(chunk)); }
   var bars=blocks.map(function(b){
     var h=Math.max(5,Math.round(b.rate*100));
     var col=b.rate>=0.55?'var(--win)':(b.rate>=0.45?'#b45309':'var(--lose)');
@@ -3317,7 +3317,7 @@ function growthPanelHTML(ms){
       +'<polyline points="'+ptsStr+'" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'+dots;
   }
   html+='<div class="growth-blocks"><div class="half"></div>'+bars+avgLine+'</div>';
-  html+='<div class="growth-axis"><span>50戦ごと勝率（線=平均戦闘力）</span><span>直近</span></div>';
+  html+='<div class="growth-axis"><span>100戦ごと勝率（線=平均戦闘力）</span><span>直近</span></div>';
   /* 練習すべき対面：よく当たって勝てていない順（遭遇数×負け越し幅） */
   var oppAgg={};
   list.forEach(function(m){ if(!m.opp)return; if(!oppAgg[m.opp])oppAgg[m.opp]={k:m.opp,w:0,n:0}; oppAgg[m.opp].n++; if(m.res==='W')oppAgg[m.opp].w++; });
