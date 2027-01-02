@@ -2782,7 +2782,7 @@ function record(res){
   freshId=m.id;
   var recPrev=prevGspFor(m.my,m.id);
   var recDiff=(m.gsp!==null&&recPrev!==null)?'（前回比 '+fmtDiff(m.gsp-recPrev)+'）':'';
-  toastMsg.textContent=(res==='W'?'勝ち':'負け')+'で登録しました（'+m.my+' vs '+m.opp+(m.gsp!==null?'／戦闘力 '+fmtGsp(m.gsp)+recDiff:'')+'）';
+  toastMsg.textContent=(res==='W'?'勝ち':'負け')+'で登録';
   showFeedback(m);
   toast.classList.add('show');
   clearTimeout(toastTimer);
@@ -2872,7 +2872,7 @@ function completePending(id,res){
   freshId=m.id;
   var recPrev=prevGspFor(m.my,m.id);
   var recDiff=(m.gsp!==null&&recPrev!==null)?'（前回比 '+fmtDiff(m.gsp-recPrev)+'）':'';
-  toastMsg.textContent=(res==='W'?'勝ち':'負け')+'で登録しました（'+m.my+' vs '+m.opp+(m.gsp!==null?'／戦闘力 '+fmtGsp(m.gsp)+recDiff:'')+'）';
+  toastMsg.textContent=(res==='W'?'勝ち':'負け')+'で登録';
   showFeedback(m);
   toast.classList.add('show');
   clearTimeout(toastTimer);
@@ -3791,7 +3791,8 @@ function renderOppTree(rows){
     g+='<clipPath id="oppTile'+ti+'"><rect x="'+rx+'" y="'+ry+'" width="'+rw.toFixed(1)+'" height="'+rh.toFixed(1)+'" rx="4"/></clipPath>';
     g+='<g clip-path="url(#oppTile'+ti+')"><title>'+esc(r.k)+' '+r.n+'戦 '+pct+'</title>';
     g+='<rect x="'+rx+'" y="'+ry+'" width="'+rw.toFixed(1)+'" height="'+rh.toFixed(1)+'" fill="'+col+'"/>';
-    if(url) g+='<image href="'+url+'" x="'+rx+'" y="'+ry+'" width="'+rw.toFixed(1)+'" height="'+rh.toFixed(1)+'" preserveAspectRatio="xMidYMid slice"/>';
+    var imgH=(t.w>=34&&t.h>=34)?Math.max(0,rh-19):rh;
+    if(url) g+='<image href="'+url+'" x="'+rx+'" y="'+ry+'" width="'+rw.toFixed(1)+'" height="'+imgH.toFixed(1)+'" preserveAspectRatio="xMidYMid meet"/>';
     if(t.w>=34&&t.h>=34){
       var stripH=19;
       g+='<rect x="'+rx+'" y="'+(t.y+rh-stripH).toFixed(1)+'" width="'+rw.toFixed(1)+'" height="'+stripH+'" fill="'+col+'"/>';
